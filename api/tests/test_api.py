@@ -48,6 +48,7 @@ def test_chat_without_a_match_sends_no_sources():
 def test_chat_rejects_bad_input():
     assert client.post("/api/chat", json={"messages": []}).status_code == 422
     assert client.post("/api/chat", json={"messages": [{"role": "system", "content": "x"}]}).status_code == 422
+    assert client.post("/api/chat", json={"messages": [{"role": "assistant", "content": "x"}]}).status_code == 422
 
 
 def test_long_answers_are_accepted_as_history_but_long_questions_are_not():

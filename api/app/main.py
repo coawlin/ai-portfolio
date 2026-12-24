@@ -51,6 +51,12 @@ class ChatRequest(BaseModel):
     messages: list[ChatMessage] = Field(min_length=1, max_length=50)
     mode: Literal["auto", "local", "cloud"] = "auto"
 
+    @model_validator(mode="after")
+    def end_with_a_question(self):
+        if self.messages[-1].role != "user":
+            raise ValueError("The last message must be from the user")
+        return self
+
 
 def sse(event: str, data: object) -> str:
     return f"event: {event}\ndata: {json.dumps(data)}\n\n"
@@ -73,7 +79,7 @@ async def health():
 
 @app.post("/api/chat")
 async def chat(req: ChatRequest, request: Request):
-    question = next(m.content for m in reversed(req.messages) if m.role == "user")
+    question = req.messages[-1].content
     chunks = retriever.search(question)
 
     async def stream() -> AsyncIterator[str]:
