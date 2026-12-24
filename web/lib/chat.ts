@@ -20,6 +20,8 @@ export type ChatMessage = {
   meta?: Meta;
   error?: string;
   streaming?: boolean;
+  /** The visitor pressed Stop: content is partial. */
+  stopped?: boolean;
 };
 
 type Handlers = {

@@ -5,13 +5,21 @@ import { Composer } from "@/components/Composer";
 import { Message } from "@/components/Message";
 import { Sidebar } from "@/components/Sidebar";
 import { Welcome } from "@/components/Welcome";
-import { streamChat, uid, type ChatMessage } from "@/lib/chat";
+import { streamChat, uid, type ChatMessage, type Mode } from "@/lib/chat";
 import { PROFILE } from "@/lib/profile";
+
+const MODES: { value: Mode; label: string; hint: string }[] = [
+  { value: "auto", label: "Auto", hint: "Local model first, cloud fallback" },
+  { value: "local", label: "Local · SER9", hint: "Open-weight model on a mini PC" },
+  { value: "cloud", label: "Cloud · Claude", hint: "Anthropic API" },
+];
 
 export default function ChatPage() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<Mode>("auto");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -27,6 +35,7 @@ export default function ChatPage() {
     async (text: string) => {
       if (busy) return;
       setDraft("");
+      setSidebarOpen(false);
       const user: ChatMessage = { id: uid(), role: "user", content: text };
       const bot: ChatMessage = { id: uid(), role: "assistant", content: "", streaming: true };
       // Failed turns are shown to the visitor but not sent back to the model as history.
@@ -39,7 +48,7 @@ export default function ChatPage() {
       try {
         await streamChat(
           history,
-          "auto",
+          mode,
           {
             onSources: (sources) => patch(bot.id, () => ({ sources })),
             onMeta: (meta) => patch(bot.id, () => ({ meta })),
@@ -50,29 +59,53 @@ export default function ChatPage() {
           ac.signal,
         );
       } catch (e) {
-        if ((e as Error).name !== "AbortError") patch(bot.id, () => ({ error: "Network error. Please try again." }));
+        // Stopping keeps whatever was streamed so far; only real failures show an error.
+        if ((e as Error).name === "AbortError") patch(bot.id, () => ({ stopped: true }));
+        else patch(bot.id, () => ({ error: "Network error. Please try again." }));
       } finally {
         patch(bot.id, () => ({ streaming: false }));
         setBusy(false);
         abortRef.current = null;
       }
     },
-    [busy, messages],
+    [busy, messages, mode],
   );
 
+  const stop = () => abortRef.current?.abort();
+
   const newChat = () => {
-    abortRef.current?.abort();
+    stop();
     setMessages([]);
     setDraft("");
+    setSidebarOpen(false);
   };
 
   return (
     <div className="flex h-dvh overflow-hidden">
-      <Sidebar onAsk={send} onNewChat={newChat} />
+      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} onAsk={send} onNewChat={newChat} />
 
       <main className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-2 px-4 py-3">
-          <span className="px-2 py-1 text-base font-medium md:text-lg">coawlin.ai</span>
+          <button
+            onClick={() => setSidebarOpen(true)}
+            aria-label="Open menu"
+            className="rounded-lg px-2 py-1 text-xl text-mute hover:bg-elev md:hidden"
+          >
+            ☰
+          </button>
+          <select
+            value={mode}
+            onChange={(e) => setMode(e.target.value as Mode)}
+            title={MODES.find((m) => m.value === mode)?.hint}
+            aria-label="Model"
+            className="min-w-0 rounded-lg bg-transparent px-2 py-1 text-base font-medium outline-none hover:bg-elev md:text-lg"
+          >
+            {MODES.map((m) => (
+              <option key={m.value} value={m.value} className="bg-panel text-base">
+                coawlin.ai · {m.label}
+              </option>
+            ))}
+          </select>
           <a
             href={`mailto:${PROFILE.email}`}
             className="ml-auto whitespace-nowrap rounded-full border border-line px-3 py-1 text-sm hover:bg-elev"
@@ -94,7 +127,7 @@ export default function ChatPage() {
           )}
         </div>
 
-        <Composer value={draft} onChange={setDraft} onSend={send} disabled={busy} />
+        <Composer value={draft} onChange={setDraft} onSend={send} onStop={stop} busy={busy} />
       </main>
     </div>
   );

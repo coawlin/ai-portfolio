@@ -46,20 +46,24 @@ export async function POST(req: Request) {
   const stream = new ReadableStream({
     async start(controller) {
       const t0 = Date.now();
-      controller.enqueue(sse("sources", answer.sources.map(([title, source], i) => ({ n: i + 1, title, source }))));
-      await sleep(400); // simulated retrieval + time to first token
-      controller.enqueue(sse("meta", { provider: "mock", model: "mock-stream" }));
-      const ttft = Date.now() - t0;
-      const words = answer.text.split(/(?<=\s)/);
-      for (const w of words) {
-        if (req.signal.aborted) break;
-        controller.enqueue(sse("token", { t: w }));
-        await sleep(25);
+      try {
+        controller.enqueue(sse("sources", answer.sources.map(([title, source], i) => ({ n: i + 1, title, source }))));
+        await sleep(400); // simulated retrieval + time to first token
+        controller.enqueue(sse("meta", { provider: "mock", model: "mock-stream" }));
+        const ttft = Date.now() - t0;
+        const words = answer.text.split(/(?<=\s)/);
+        for (const w of words) {
+          if (req.signal.aborted) return;
+          controller.enqueue(sse("token", { t: w }));
+          await sleep(25);
+        }
+        controller.enqueue(
+          sse("done", { provider: "mock", model: "mock-stream", ttft_ms: ttft, latency_ms: Date.now() - t0, output_tokens: words.length }),
+        );
+        controller.close();
+      } catch {
+        // The visitor pressed Stop or left: the stream is already closed, so there's nothing left to send.
       }
-      controller.enqueue(
-        sse("done", { provider: "mock", model: "mock-stream", ttft_ms: ttft, latency_ms: Date.now() - t0, output_tokens: words.length }),
-      );
-      controller.close();
     },
   });
 

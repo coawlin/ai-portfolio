@@ -6,13 +6,15 @@ export function Composer({
   value,
   onChange,
   onSend,
-  disabled = false,
+  onStop,
+  busy = false,
 }: {
   value: string;
   onChange: (text: string) => void;
   onSend: (text: string) => void;
-  /** True while an answer is streaming: the visitor can keep typing but not send. */
-  disabled?: boolean;
+  onStop: () => void;
+  /** True while an answer is streaming: the visitor can keep typing, and Send becomes Stop. */
+  busy?: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
 
@@ -26,7 +28,7 @@ export function Composer({
 
   const submit = () => {
     const t = value.trim();
-    if (t && !disabled) onSend(t);
+    if (t && !busy) onSend(t);
   };
 
   return (
@@ -48,14 +50,24 @@ export function Composer({
           placeholder="Ask about Coaw's experience, projects, skills…"
           className="max-h-[200px] flex-1 resize-none bg-transparent leading-6 outline-none placeholder:text-mute"
         />
-        <button
-          onClick={submit}
-          disabled={!value.trim() || disabled}
-          aria-label="Send"
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ink text-bg disabled:opacity-30"
-        >
-          ↑
-        </button>
+        {busy ? (
+          <button
+            onClick={onStop}
+            aria-label="Stop generating"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ink text-bg"
+          >
+            <span className="h-3 w-3 rounded-sm bg-bg" />
+          </button>
+        ) : (
+          <button
+            onClick={submit}
+            disabled={!value.trim()}
+            aria-label="Send"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ink text-bg disabled:opacity-30"
+          >
+            ↑
+          </button>
+        )}
       </div>
       <p className="mt-2 text-center text-[11px] text-mute">
         AI answers are generated from Coaw&apos;s resume and notes and can make mistakes. Verify important details

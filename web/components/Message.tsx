@@ -74,13 +74,14 @@ export function Message({ msg }: { msg: ChatMessage }) {
           </details>
         )}
 
-        {msg.meta && !msg.streaming && <MetaLine meta={msg.meta} />}
+        {msg.meta && !msg.streaming && <MetaLine meta={msg.meta} stopped={msg.stopped} />}
+        {msg.stopped && !msg.meta && <div className="font-mono text-[11px] text-mute">■ stopped</div>}
       </div>
     </div>
   );
 }
 
-function MetaLine({ meta }: { meta: NonNullable<ChatMessage["meta"]> }) {
+function MetaLine({ meta, stopped }: { meta: NonNullable<ChatMessage["meta"]>; stopped?: boolean }) {
   const label = { local: "local · SER9", cloud: "cloud", mock: "mock" }[meta.provider];
   const color = { local: "text-accent", cloud: "text-sky-300", mock: "text-amber-300" }[meta.provider];
   return (
@@ -91,6 +92,7 @@ function MetaLine({ meta }: { meta: NonNullable<ChatMessage["meta"]> }) {
       {meta.latency_ms != null && <span>{(meta.latency_ms / 1000).toFixed(1)}s</span>}
       {meta.output_tokens ? <span>{meta.output_tokens} tok</span> : null}
       {meta.fallback_reason && <span title={meta.fallback_reason}>↪ fell back from local</span>}
+      {stopped && <span className="text-ink">■ stopped</span>}
     </div>
   );
 }
