@@ -57,11 +57,13 @@ export async function streamChat(
     signal,
   });
   if (!res.ok || !res.body) {
-    let detail = `Request failed (${res.status})`;
+    let message = `Request failed (${res.status})`;
     try {
-      detail = (await res.json()).detail ?? detail;
+      // FastAPI sends a string for its own errors, but a list of objects for validation errors (422).
+      const { detail } = await res.json();
+      if (typeof detail === "string") message = detail;
     } catch {}
-    h.onError(detail);
+    h.onError(message);
     return;
   }
 

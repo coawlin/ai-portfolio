@@ -38,8 +38,8 @@ export default function ChatPage() {
       setSidebarOpen(false);
       const user: ChatMessage = { id: uid(), role: "user", content: text };
       const bot: ChatMessage = { id: uid(), role: "assistant", content: "", streaming: true };
-      // Failed turns are shown to the visitor but not sent back to the model as history.
-      const history = [...messages.filter((m) => !m.error), user].map(({ role, content }) => ({ role, content }));
+      // Failed turns, and replies stopped before the first token, are shown to the visitor but not sent as history.
+      const history = [...messages.filter((m) => m.content && !m.error), user].map(({ role, content }) => ({ role, content }));
       setMessages((ms) => [...ms, user, bot]);
       setBusy(true);
 
