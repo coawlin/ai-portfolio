@@ -24,6 +24,23 @@ export type ChatMessage = {
   stopped?: boolean;
 };
 
+type Turn = Pick<ChatMessage, "role" | "content">;
+
+// Keep these at or below the limits in api/app/main.py, or long conversations get rejected.
+const HISTORY_MESSAGES = 12;
+const HISTORY_CHARS = 4000;
+
+/**
+ * The part of the conversation worth sending as context for the next question.
+ * Failed turns, and replies stopped before the first token, stay on screen but are left out.
+ */
+export function toHistory(messages: ChatMessage[]): Turn[] {
+  return messages
+    .filter((m) => m.content && !m.error)
+    .slice(-HISTORY_MESSAGES)
+    .map(({ role, content }) => ({ role, content: content.slice(0, HISTORY_CHARS) }));
+}
+
 type Handlers = {
   onSources: (s: Source[]) => void;
   onMeta: (m: Meta) => void;
@@ -45,7 +62,7 @@ type Handlers = {
  * EventSource only supports GET, so we read the fetch body stream by hand.
  */
 export async function streamChat(
-  messages: Pick<ChatMessage, "role" | "content">[],
+  messages: Turn[],
   mode: Mode,
   h: Handlers,
   signal: AbortSignal,

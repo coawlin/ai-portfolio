@@ -17,7 +17,7 @@ from typing import Literal
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.retrieval import Chunk, Retriever, load_chunks
 
@@ -32,9 +32,19 @@ app.add_middleware(
 )
 
 
+MAX_USER_CHARS = 4000
+MAX_ASSISTANT_CHARS = 16000  # the assistant's own answers come back as history and can be longer than a question
+
+
 class ChatMessage(BaseModel):
     role: Literal["user", "assistant"]
-    content: str = Field(min_length=1, max_length=4000)
+    content: str = Field(min_length=1, max_length=MAX_ASSISTANT_CHARS)
+
+    @model_validator(mode="after")
+    def limit_user_messages(self):
+        if self.role == "user" and len(self.content) > MAX_USER_CHARS:
+            raise ValueError(f"User messages can have at most {MAX_USER_CHARS} characters")
+        return self
 
 
 class ChatRequest(BaseModel):

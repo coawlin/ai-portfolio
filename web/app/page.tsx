@@ -5,7 +5,7 @@ import { Composer } from "@/components/Composer";
 import { Message } from "@/components/Message";
 import { Sidebar } from "@/components/Sidebar";
 import { Welcome } from "@/components/Welcome";
-import { streamChat, uid, type ChatMessage, type Mode } from "@/lib/chat";
+import { streamChat, toHistory, uid, type ChatMessage, type Mode } from "@/lib/chat";
 import { PROFILE } from "@/lib/profile";
 
 const MODES: { value: Mode; label: string; hint: string }[] = [
@@ -38,8 +38,7 @@ export default function ChatPage() {
       setSidebarOpen(false);
       const user: ChatMessage = { id: uid(), role: "user", content: text };
       const bot: ChatMessage = { id: uid(), role: "assistant", content: "", streaming: true };
-      // Failed turns, and replies stopped before the first token, are shown to the visitor but not sent as history.
-      const history = [...messages.filter((m) => m.content && !m.error), user].map(({ role, content }) => ({ role, content }));
+      const history = toHistory([...messages, user]);
       setMessages((ms) => [...ms, user, bot]);
       setBusy(true);
 
