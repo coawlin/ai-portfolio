@@ -81,7 +81,7 @@ export function Sidebar({
               <Status label="API" state={toState(health?.ok)} />
             </>
           )}
-          <p className="mt-2 leading-relaxed">FastAPI · hybrid RAG · Ollama → Claude fallback · k3s on a mini PC at home.</p>
+          <p className="mt-2 leading-relaxed">FastAPI · RAG · Ollama → OpenAI fallback · k3s on a mini PC at home.</p>
         </div>
       </aside>
     </>

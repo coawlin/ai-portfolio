@@ -11,7 +11,7 @@ import { PROFILE } from "@/lib/profile";
 const MODES: { value: Mode; label: string; hint: string }[] = [
   { value: "auto", label: "Auto", hint: "Local model first, cloud fallback" },
   { value: "local", label: "Local · SER9", hint: "Open-weight model on a mini PC" },
-  { value: "cloud", label: "Cloud · Claude", hint: "Anthropic API" },
+  { value: "cloud", label: "Cloud · OpenAI", hint: "OpenAI API" },
 ];
 
 export default function ChatPage() {
