@@ -13,10 +13,9 @@ const ANSWERS: { match: RegExp; sources: [string, string][]; text: string }[] = 
       ["Skills › AI and LLM engineering", "skills.md"],
     ],
     text:
-      "At **Apple**, Coaw integrated an **agentic LLM assistant** with human-in-the-loop validation [1]:\n\n" +
-      "- It maps unstructured text directly to structured database records\n" +
-      "- A person reviews each proposed record, which removed manual transcription [1]\n\n" +
-      "He's also building this site: hybrid RAG with local inference and cloud fallback [2].",
+      "On contract at **Apple**, Coaw built an internal planning app with an **LLM assistant** that edits plans in " +
+      "plain language, with users confirming changes [1].\n\n" +
+      "He's also building this site, which answers questions from his notes with citations [2].",
   },
   {
     match: /contact|email|reach|touch|hire/i,
