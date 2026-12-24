@@ -15,3 +15,5 @@ cd web
 npm install
 npm run dev        # http://localhost:3000
 ```
+
+With no backend configured, `/api/chat` is served by a mock (`web/app/api/chat/route.ts`) that streams canned answers using the same SSE protocol as the real API. To use the real backend instead, set `API_URL=http://localhost:8000` before `npm run dev`.

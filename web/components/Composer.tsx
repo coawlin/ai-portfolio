@@ -6,10 +6,13 @@ export function Composer({
   value,
   onChange,
   onSend,
+  disabled = false,
 }: {
   value: string;
   onChange: (text: string) => void;
   onSend: (text: string) => void;
+  /** True while an answer is streaming: the visitor can keep typing but not send. */
+  disabled?: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
 
@@ -23,7 +26,7 @@ export function Composer({
 
   const submit = () => {
     const t = value.trim();
-    if (t) onSend(t);
+    if (t && !disabled) onSend(t);
   };
 
   return (
@@ -47,7 +50,7 @@ export function Composer({
         />
         <button
           onClick={submit}
-          disabled={!value.trim()}
+          disabled={!value.trim() || disabled}
           aria-label="Send"
           className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ink text-bg disabled:opacity-30"
         >

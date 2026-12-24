@@ -1,0 +1,90 @@
+export type Mode = "auto" | "local" | "cloud";
+
+export type Source = { n: number; title: string; source: string };
+
+export type Meta = {
+  provider: "local" | "cloud" | "mock";
+  model: string;
+  fallback_reason?: string;
+  ttft_ms?: number;
+  latency_ms?: number;
+  input_tokens?: number;
+  output_tokens?: number;
+};
+
+export type ChatMessage = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  sources?: Source[];
+  meta?: Meta;
+  error?: string;
+  streaming?: boolean;
+};
+
+type Handlers = {
+  onSources: (s: Source[]) => void;
+  onMeta: (m: Meta) => void;
+  onToken: (t: string) => void;
+  onDone: (m: Meta) => void;
+  onError: (msg: string) => void;
+};
+
+/**
+ * POST the conversation to /api/chat and parse the server-sent event stream.
+ *
+ * Event protocol (shared by the mock route and the FastAPI backend):
+ *   sources → [{ n, title, source }]   retrieved context, sent first
+ *   meta    → { provider, model }      which model is answering
+ *   token   → { t }                    a text delta
+ *   done    → { ttft_ms, latency_ms, … }
+ *   error   → { message }
+ *
+ * EventSource only supports GET, so we read the fetch body stream by hand.
+ */
+export async function streamChat(
+  messages: Pick<ChatMessage, "role" | "content">[],
+  mode: Mode,
+  h: Handlers,
+  signal: AbortSignal,
+) {
+  const res = await fetch("/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages, mode }),
+    signal,
+  });
+  if (!res.ok || !res.body) {
+    let detail = `Request failed (${res.status})`;
+    try {
+      detail = (await res.json()).detail ?? detail;
+    } catch {}
+    h.onError(detail);
+    return;
+  }
+
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buf = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += value;
+    // Events are separated by a blank line; a network chunk may end mid-event, so keep the remainder buffered.
+    let idx;
+    while ((idx = buf.indexOf("\n\n")) !== -1) {
+      const raw = buf.slice(0, idx);
+      buf = buf.slice(idx + 2);
+      const event = raw.match(/^event: (.+)$/m)?.[1];
+      const data = raw.match(/^data: (.+)$/m)?.[1];
+      if (!event || !data) continue;
+      const payload = JSON.parse(data);
+      if (event === "sources") h.onSources(payload);
+      else if (event === "meta") h.onMeta(payload);
+      else if (event === "token") h.onToken(payload.t);
+      else if (event === "done") h.onDone(payload);
+      else if (event === "error") h.onError(payload.message);
+    }
+  }
+}
+
+export const uid = () => Math.random().toString(36).slice(2, 10);

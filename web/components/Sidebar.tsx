@@ -1,9 +1,12 @@
 import { PROFILE, SIDEBAR_TOPICS } from "@/lib/profile";
 
-export function Sidebar({ onAsk }: { onAsk: (prompt: string) => void }) {
+export function Sidebar({ onAsk, onNewChat }: { onAsk: (prompt: string) => void; onNewChat: () => void }) {
   return (
     <aside className="hidden h-full w-72 shrink-0 flex-col border-r border-line bg-panel p-3 md:flex">
-      <button className="mb-4 flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm hover:bg-elev">
+      <button
+        onClick={onNewChat}
+        className="mb-4 flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm hover:bg-elev"
+      >
         <span className="text-lg leading-none">+</span> New chat
       </button>
 
