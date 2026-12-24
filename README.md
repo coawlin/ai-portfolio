@@ -8,6 +8,7 @@ A ChatGPT-style portfolio. Visitors ask questions and an LLM answers, grounded i
 ```
 web/                Next.js 15 + TypeScript + Tailwind v4 chat UI
 api/                Python FastAPI backend (runs on the mini PC)
+deploy/k8s/         Kubernetes manifests for k3s
 .github/workflows/  CI: test, build, and publish both images to GHCR
 ```
 
@@ -57,6 +58,18 @@ docker run -p 8000:8000 -e OPENAI_API_KEY portfolio-api
 - Each visitor can send 10 messages a minute and 100 a day.
 - Cloud answers stop for the day once `DAILY_CLOUD_BUDGET_USD` is spent (default $1). Set a budget on the OpenAI project too, as a second safeguard.
 - Both are counted in the API process, so it runs as a single worker and a single replica.
+
+## Deploy to k3s
+The manifests expect both images on GHCR. Create the API key secret once (it's never stored in this repo), then apply:
+```bash
+sudo kubectl create namespace portfolio
+read -rs OPENAI_API_KEY   # paste the key, then press Enter
+sudo kubectl -n portfolio create secret generic portfolio-api --from-literal=OPENAI_API_KEY="$OPENAI_API_KEY"
+sudo kubectl apply -k deploy/k8s
+```
+Check it before any DNS change: `curl -H 'Host: coawlin.dev' http://localhost/api/health`.
+
+To answer with a local model first, set `LOCAL_MODEL` in `deploy/k8s/api.yaml`. Ollama runs on the node and by default listens only on `127.0.0.1`, which pods can't reach, so `OLLAMA_HOST` has to be changed to an address they can.
 
 ## CI
 Every push and pull request that touches `web/` runs a type check and a production build, and one that touches `api/` runs the tests. Pushes to `main` also publish `ghcr.io/coawlin/portfolio-web` and `ghcr.io/coawlin/portfolio-api`, tagged `:latest` and `:<sha>`.
