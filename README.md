@@ -2,7 +2,7 @@
 
 A ChatGPT-style portfolio. Visitors ask questions and an LLM answers, grounded in my resume and project notes through RAG. It's self-hosted on a mini PC running k3s.
 
-> 🚧 Work in progress. The frontend is done, and the AI backend is next.
+> 🚧 Work in progress. The frontend and the AI backend work; hosting is next.
 
 ## Repo layout
 ```
@@ -36,6 +36,8 @@ uv sync                                 # creates .venv from uv.lock
 uv run uvicorn app.main:app --reload    # http://localhost:8000/api/health
 uv run pytest
 ```
+Without an API key, answers just quote the best matching note. For real answers, copy `api/.env.example` to `api/.env`, set `OPENAI_API_KEY`, and add `--env-file .env` after `uv run`.
+
 Then run the frontend against it with `API_URL=http://localhost:8000 npm run dev` in `web/`.
 
 ## Docker
