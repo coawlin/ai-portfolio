@@ -6,3 +6,6 @@ next-env.d.ts
 !.env.example
 __pycache__/
 .DS_Store
+.venv/
+.vercel
+.pytest_cache/

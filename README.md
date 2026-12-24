@@ -7,6 +7,7 @@ A ChatGPT-style portfolio. Visitors ask questions and an LLM answers, grounded i
 ## Repo layout
 ```
 web/                Next.js 15 + TypeScript + Tailwind v4 chat UI
+api/                Python FastAPI backend (runs on the mini PC)
 .github/workflows/  CI: type check, build, and publish the web image to GHCR
 ```
 
@@ -26,6 +27,17 @@ npm run dev        # http://localhost:3000
 ```
 
 With no backend configured, `/api/chat` and `/api/health` are served by mocks in `web/app/api/` that speak the same protocol as the real API. To use the real backend instead, set `API_URL=http://localhost:8000` before `npm run dev`.
+
+## Run the backend
+```bash
+cd api
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+uvicorn app.main:app --reload    # http://localhost:8000/api/health
+pytest
+```
+Then run the frontend against it with `API_URL=http://localhost:8000 npm run dev` in `web/`.
 
 ## Docker
 ```bash
