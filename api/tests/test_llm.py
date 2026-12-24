@@ -1,3 +1,4 @@
+import asyncio
 import json
 
 import httpx2
@@ -7,7 +8,7 @@ from openai import AsyncOpenAI
 
 import app.main as main
 from app.limits import DailyBudget
-from app.llm import ChatModel, PaidModel, build_messages, cloud_model
+from app.llm import ChatModel, LocalModel, PaidModel, build_messages, cloud_model, local_model
 from app.retrieval import Chunk
 from tests.test_api import events
 
@@ -121,3 +122,72 @@ def test_unmatched_questions_get_the_summary_without_sources(monkeypatch):
     sent = ask({"messages": [{"role": "user", "content": "zebra quokka"}]})
     assert sent[0] == ("sources", [])
     assert "full-stack engineer in Singapore" in seen[0]["messages"][0]["content"]
+
+
+@pytest.fixture
+def both(monkeypatch):
+    """Configure both models; returns a function that sets how each one responds."""
+
+    def configure(local, cloud=lambda _: completion("from cloud")):
+        monkeypatch.setattr(main, "local", fake_model(local, "local"))
+        monkeypatch.setattr(main, "cloud", fake_model(cloud, "cloud"))
+
+    return configure
+
+
+def refuse(request):
+    raise httpx2.ConnectError("refused", request=request)
+
+
+async def hang(request):
+    await asyncio.sleep(30)
+
+
+def test_auto_prefers_the_local_model(both):
+    both(local=lambda _: completion("from local"))
+    sent = ask()
+    assert sent[1][1] == {"provider": "local", "model": "local-model"}
+    assert sent[2][1] == {"t": "from local"}
+
+
+@pytest.mark.parametrize("local", [refuse, hang, lambda _: httpx2.Response(404), lambda _: completion()])
+def test_auto_falls_back_to_the_cloud(both, monkeypatch, local):
+    monkeypatch.setattr(main, "FIRST_TOKEN_SECONDS", 0.2)
+    both(local=local)
+    sent = ask()
+    assert [name for name, _ in sent] == ["sources", "meta", "token", "done"]
+    assert sent[1][1]["provider"] == "cloud" and sent[1][1]["fallback_reason"]
+    assert sent[2][1] == {"t": "from cloud"}
+
+
+def test_no_fallback_once_an_answer_has_started(both):
+    both(local=lambda _: completion("half", usage=False))
+    assert [name for name, _ in ask()] == ["sources", "meta", "token", "error"]
+
+
+def test_the_visitors_choice_is_respected(both):
+    both(local=refuse)
+    assert ask({**ASK, "mode": "local"})[-1][0] == "error"
+    both(local=lambda _: completion("from local"))
+    assert ask({**ASK, "mode": "cloud"})[1][1]["provider"] == "cloud"
+
+
+def test_choosing_a_model_that_is_not_set_up(monkeypatch):
+    monkeypatch.setattr(main, "cloud", fake_model(lambda _: completion("x")))
+    name, data = ask({**ASK, "mode": "local"})[-1]
+    assert name == "error" and "choose Auto" in data["message"]
+
+
+@pytest.mark.parametrize(("ids", "expected"), [(["qwen:4b"], True), (["other:latest"], False)])
+def test_local_availability(monkeypatch, ids, expected):
+    listing = {"object": "list", "data": [{"id": i, "object": "model", "created": 0, "owned_by": "x"} for i in ids]}
+    client = fake_model(lambda _: httpx2.Response(200, json=listing)).client
+    monkeypatch.setattr(main, "local", LocalModel("local", "qwen:4b", client))
+    assert TestClient(main.app).get("/api/health").json()["local_available"] is expected
+
+
+def test_local_model_is_off_by_default(monkeypatch):
+    assert local_model() is None
+    monkeypatch.setenv("LOCAL_MODEL", "qwen:4b")
+    monkeypatch.setenv("OLLAMA_URL", "http://ser9:11434/")
+    assert str(local_model().client.base_url) == "http://ser9:11434/v1/"

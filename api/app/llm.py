@@ -2,16 +2,20 @@
 from __future__ import annotations
 
 import os
+import time
 from collections.abc import AsyncIterator
 from contextlib import aclosing
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import httpx2
 from openai import AsyncOpenAI, OpenAIError
 
 from app.limits import DailyBudget
 from app.retrieval import Chunk
 
+# A connection that breaks partway through an answer can surface as an error from the HTTP library underneath.
+MODEL_ERRORS = (OpenAIError, httpx2.HTTPError)
 MAX_OUTPUT_TOKENS = 800
 # How much of the conversation the model sees. This bounds the cost of one request.
 HISTORY_MESSAGES = 12
@@ -96,7 +100,7 @@ class PaidModel(ChatModel):
                     if isinstance(part, Usage):
                         actual = self.cost(part)
                     yield part
-        except OpenAIError:
+        except MODEL_ERRORS:
             if not started:
                 actual = 0.0
             raise
@@ -122,6 +126,41 @@ def cloud_model() -> PaidModel | None:
     file = env("SPEND_FILE")
     budget = DailyBudget(float(env("DAILY_CLOUD_BUDGET_USD") or 1), Path(file) if file else None)
     return PaidModel("cloud", model, AsyncOpenAI(timeout=30, max_retries=1), options, budget=budget, prices=prices)
+
+
+@dataclass
+class LocalModel(ChatModel):
+    """A model served by Ollama, which speaks the same protocol as OpenAI under /v1."""
+
+    _checked: tuple[float, bool] = (float("-inf"), False)
+
+    async def available(self) -> bool:
+        """Whether Ollama is up and has the model. Remembered for 15 seconds, because every open page polls this."""
+        checked_at, available = self._checked
+        if time.monotonic() - checked_at >= 15:
+            try:
+                names = {m.id async for m in self.client.models.list()}
+                available = not names.isdisjoint({self.model, f"{self.model}:latest"})
+            except MODEL_ERRORS:
+                available = False
+            self._checked = (time.monotonic(), available)
+        return available
+
+
+def local_model() -> LocalModel | None:
+    """The Ollama model, or None when LOCAL_MODEL isn't set."""
+    model = os.environ.get("LOCAL_MODEL")
+    if not model:
+        return None
+    url = (os.environ.get("OLLAMA_URL") or "http://localhost:11434").rstrip("/")
+    client = AsyncOpenAI(
+        api_key="ollama",  # required by the client, ignored by Ollama
+        base_url=f"{url}/v1",
+        timeout=httpx2.Timeout(60, connect=2),
+        max_retries=0,  # the cloud model is the retry
+    )
+    # "none" turns thinking off, which would otherwise delay the first word by a lot on a mini PC.
+    return LocalModel("local", model, client, {"max_tokens": MAX_OUTPUT_TOKENS, "reasoning_effort": "none"})
 
 
 def build_messages(history: list[dict], chunks: list[Chunk], background: str = "") -> list[dict]:

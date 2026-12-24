@@ -5,6 +5,7 @@ description = "FastAPI backend for the AI portfolio chat"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
+    "httpx2>=2",
     "openai>=3",
     "pydantic>=2.7",
     "uvicorn[standard]>=0.30",
@@ -12,7 +13,6 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "httpx2>=2",
     "pytest>=8",
 ]
 

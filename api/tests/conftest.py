@@ -4,7 +4,7 @@ import os
 import pytest
 
 for name in list(os.environ):
-    if name.startswith("OPENAI_") or name in ("CLIENT_IP_HEADER", "DAILY_CLOUD_BUDGET_USD", "SPEND_FILE"):
+    if name.startswith("OPENAI_") or name in ("CLIENT_IP_HEADER", "LOCAL_MODEL", "OLLAMA_URL", "DAILY_CLOUD_BUDGET_USD", "SPEND_FILE"):
         del os.environ[name]
 
 

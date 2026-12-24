@@ -2,8 +2,8 @@
 
 Speaks the SSE protocol the web app expects (see web/lib/chat.ts):
     sources → meta → token… → done   (or error)
-Sources come from BM25 retrieval over api/knowledge, and an OpenAI model answers from them. Without OPENAI_API_KEY,
-a stub quotes the best match instead, so the app still runs.
+Sources come from BM25 retrieval over api/knowledge, and a model answers from them: a local one through Ollama
+first, then OpenAI if that fails. With neither configured, a stub quotes the best match, so the app still runs.
 """
 from __future__ import annotations
 
@@ -19,17 +19,19 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from openai import OpenAIError
 from pydantic import BaseModel, Field, model_validator
 
 from app.limits import RateLimiter, visitor_key
-from app.llm import BudgetExceeded, ChatModel, Usage, build_messages, cloud_model
+from app.llm import MODEL_ERRORS, BudgetExceeded, ChatModel, Usage, build_messages, cloud_model, local_model
 from app.retrieval import Chunk, Retriever, load_chunks
 
 log = logging.getLogger("uvicorn.error")
 retriever = Retriever(load_chunks())
 summary = next(c.text for c in retriever.chunks if c.title.endswith("› Summary"))
+local = local_model()
 cloud = cloud_model()
+# How long a model gets to produce its first word before the next one is tried.
+FIRST_TOKEN_SECONDS = 20
 rate_limiter = RateLimiter((10, 60), (100, 24 * 60 * 60))
 # Behind a proxy every request comes from the proxy's address, so name the header that holds the visitor's, e.g.
 # CF-Connecting-IP. Only set it when the proxy is the only way in; otherwise visitors can fake it.
@@ -105,7 +107,7 @@ def find_sources(messages: list[ChatMessage]) -> list[Chunk]:
 
 @app.get("/api/health")
 async def health():
-    return {"ok": True, "chunks": len(retriever.chunks), "embeddings": False, "local_available": False}
+    return {"ok": True, "chunks": len(retriever.chunks), "embeddings": False, "local_available": bool(local and await local.available())}
 
 
 @app.post("/api/chat")
@@ -114,40 +116,53 @@ async def chat(req: ChatRequest, request: Request):
         raise HTTPException(429, "You've reached the message limit. Please wait a bit, or email coawlin@gmail.com.")
     chunks = find_sources(req.messages)
     messages = build_messages([m.model_dump() for m in req.messages], chunks, summary)
-    model: ChatModel | StubModel = cloud or StubModel(chunks)
+    models: list[ChatModel | StubModel] = [m for m in (local, cloud) if m and req.mode in ("auto", m.provider)]
+    if not local and not cloud:
+        models = [StubModel(chunks)]
 
     async def stream() -> AsyncIterator[str]:
         t0 = time.perf_counter()
-        ttft = None
-        usage = None
-        label = {"provider": model.provider, "model": model.model}
         yield sse("sources", [{"n": i, "title": c.title, "source": c.source} for i, c in enumerate(chunks, 1)])
-        yield sse("meta", label)
-        try:
-            async with aclosing(model.stream(messages)) as answer:
-                async for part in answer:
-                    if await request.is_disconnected():  # visitor pressed Stop
-                        return
-                    if isinstance(part, Usage):
-                        usage = part
-                        continue
-                    ttft = ttft if ttft is not None else time.perf_counter() - t0
-                    yield sse("token", {"t": part})
-        except BudgetExceeded:
-            log.warning("Daily cloud budget used up")
-            yield sse("error", {"message": "This site has reached its AI limit for today. Please email coawlin@gmail.com."})
-            return
-        except OpenAIError as e:
-            log.warning("%s failed: %s", model.model, type(e).__name__)
-        if ttft is None or (usage is None and model.provider != "mock"):  # it failed, or stopped partway
-            yield sse("error", {"message": "The model isn't available right now. Please try again in a moment."})
-            return
-        yield sse("done", {
-            **label,
-            "ttft_ms": round(ttft * 1000),
-            "latency_ms": round((time.perf_counter() - t0) * 1000),
-            **({"input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens} if usage else {}),
-        })
+        problem = "That model isn't set up here. Please choose Auto."
+        fallback = {}
+        for model in models:
+            label = {"provider": model.provider, "model": model.model, **fallback}
+            ttft = None
+            usage = None
+            try:
+                async with aclosing(model.stream(messages)) as answer:
+                    async with asyncio.timeout(FIRST_TOKEN_SECONDS):
+                        part = await anext(answer, None)
+                    while part is not None:
+                        if await request.is_disconnected():  # visitor pressed Stop
+                            return
+                        if isinstance(part, Usage):
+                            usage = part
+                        else:
+                            if ttft is None:  # only now is it certain which model answers
+                                ttft = time.perf_counter() - t0
+                                yield sse("meta", label)
+                            yield sse("token", {"t": part})
+                        part = await anext(answer, None)
+            except BudgetExceeded:
+                log.warning("Daily cloud budget used up")
+                problem = "This site has reached its AI limit for today. Please email coawlin@gmail.com."
+                continue
+            except (*MODEL_ERRORS, TimeoutError) as e:
+                log.warning("%s failed: %s", model.model, type(e).__name__)
+            if ttft is not None and (usage or model.provider == "mock"):
+                yield sse("done", {
+                    **label,
+                    "ttft_ms": round(ttft * 1000),
+                    "latency_ms": round((time.perf_counter() - t0) * 1000),
+                    **({"input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens} if usage else {}),
+                })
+                return
+            problem = "The model isn't available right now. Please try again in a moment."
+            if ttft is not None:  # it broke off partway; a second model would repeat what's already on screen
+                break
+            fallback = {"fallback_reason": f"The {model.provider} model didn't answer"}
+        yield sse("error", {"message": problem})
 
     return StreamingResponse(
         stream(),

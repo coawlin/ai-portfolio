@@ -36,7 +36,7 @@ uv sync                                 # creates .venv from uv.lock
 uv run uvicorn app.main:app --reload    # http://localhost:8000/api/health
 uv run pytest
 ```
-Without an API key, answers just quote the best matching note. For real answers, copy `api/.env.example` to `api/.env`, set `OPENAI_API_KEY`, and add `--env-file .env` after `uv run`.
+Without an API key, answers just quote the best matching note. For real answers, copy `api/.env.example` to `api/.env`, set `OPENAI_API_KEY` (and `LOCAL_MODEL` to try an Ollama model first), and add `--env-file .env` after `uv run`.
 
 Then run the frontend against it with `API_URL=http://localhost:8000 npm run dev` in `web/`.
 
