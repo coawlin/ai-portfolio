@@ -3,8 +3,9 @@ import os
 
 import pytest
 
-for name in ("OPENAI_API_KEY", "OPENAI_MODEL", "OPENAI_REASONING_EFFORT", "CLIENT_IP_HEADER"):
-    os.environ.pop(name, None)
+for name in list(os.environ):
+    if name.startswith("OPENAI_") or name in ("CLIENT_IP_HEADER", "DAILY_CLOUD_BUDGET_USD", "SPEND_FILE"):
+        del os.environ[name]
 
 
 @pytest.fixture(autouse=True)

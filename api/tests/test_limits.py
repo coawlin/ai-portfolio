@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 
 import app.limits as limits
 import app.main as main
-from app.limits import RateLimiter, visitor_key
+from app.limits import DailyBudget, RateLimiter, visitor_key
 
 ASK = {"messages": [{"role": "user", "content": "hi"}]}
 
@@ -60,3 +60,16 @@ def test_proxy_header_identifies_the_visitor(monkeypatch):
     client = TestClient(main.app)
     codes = [client.post("/api/chat", json=ASK, headers={"CF-Connecting-IP": ip}).status_code for ip in ("1.1.1.1", "1.1.1.1", "2.2.2.2")]
     assert codes == [200, 429, 200]
+
+
+def test_budget_survives_restarts_and_resets_each_day(tmp_path, monkeypatch):
+    file = tmp_path / "spend.json"
+    budget = DailyBudget(1.0, file)
+    assert budget.reserve(0.9)
+    budget.settle(0.9, 0.7)
+    restarted = DailyBudget(1.0, file)
+    assert restarted.spent == pytest.approx(0.7)
+    assert not restarted.reserve(0.4)
+    monkeypatch.setattr(DailyBudget, "_today", staticmethod(lambda: "2999-01-01"))
+    assert restarted.reserve(0.4)
+    assert DailyBudget(1.0, file).spent == pytest.approx(0.4)

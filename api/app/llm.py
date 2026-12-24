@@ -5,12 +5,22 @@ import os
 from collections.abc import AsyncIterator
 from contextlib import aclosing
 from dataclasses import dataclass, field
+from pathlib import Path
 
-from openai import AsyncOpenAI
+from openai import AsyncOpenAI, OpenAIError
 
+from app.limits import DailyBudget
 from app.retrieval import Chunk
 
 MAX_OUTPUT_TOKENS = 800
+# How much of the conversation the model sees. This bounds the cost of one request.
+HISTORY_MESSAGES = 12
+HISTORY_CHARS = 4000
+
+CLOUD_MODEL = "gpt-6-luna"
+# USD per million tokens, from https://developers.openai.com/api/docs/models/gpt-6-luna. Input uses the cache-write
+# rate, the highest one that can apply.
+CLOUD_PRICES = (0.125, 0.50)
 
 INSTRUCTIONS = """\
 You are the assistant on Coaw Lin's portfolio site. Visitors are mostly recruiters and engineers asking about Coaw.
@@ -58,15 +68,60 @@ class ChatModel:
                     yield Usage(event.usage.prompt_tokens, event.usage.completion_tokens)
 
 
-def cloud_model() -> ChatModel | None:
+class BudgetExceeded(Exception):
+    pass
+
+
+@dataclass
+class PaidModel(ChatModel):
+    """A ChatModel that refuses to answer once today's budget is used up."""
+
+    budget: DailyBudget = field(kw_only=True)
+    prices: tuple[float, float] = field(kw_only=True)
+
+    def cost(self, usage: Usage) -> float:
+        return (usage.input_tokens * self.prices[0] + usage.output_tokens * self.prices[1]) / 1_000_000
+
+    async def stream(self, messages: list[dict]) -> AsyncIterator[str | Usage]:
+        # One token per character overestimates the input in practice, which is the safe direction.
+        reserved = self.cost(Usage(sum(len(m["content"]) for m in messages), MAX_OUTPUT_TOKENS))
+        if not self.budget.reserve(reserved):
+            raise BudgetExceeded
+        actual = reserved  # kept when the visitor presses Stop, because no usage is reported then
+        started = False
+        try:
+            async with aclosing(super().stream(messages)) as answer:
+                async for part in answer:
+                    started = True
+                    if isinstance(part, Usage):
+                        actual = self.cost(part)
+                    yield part
+        except OpenAIError:
+            if not started:
+                actual = 0.0
+            raise
+        finally:
+            self.budget.settle(reserved, actual)
+
+
+def cloud_model() -> PaidModel | None:
     """The OpenAI model, or None when no API key is set."""
-    if not os.environ.get("OPENAI_API_KEY"):
+    env = os.environ.get
+    if not env("OPENAI_API_KEY"):
         return None
+    model = env("OPENAI_MODEL") or CLOUD_MODEL
+    prices = CLOUD_PRICES
+    if env("OPENAI_INPUT_PRICE") and env("OPENAI_OUTPUT_PRICE"):
+        prices = (float(env("OPENAI_INPUT_PRICE")), float(env("OPENAI_OUTPUT_PRICE")))
+    elif model != CLOUD_MODEL:
+        raise ValueError(f"Set OPENAI_INPUT_PRICE and OPENAI_OUTPUT_PRICE for {model}, or the spending cap would be wrong")
     options = {"max_completion_tokens": MAX_OUTPUT_TOKENS}
     # Answers come straight from the notes, so skipping reasoning keeps them fast. Not every model accepts "none".
-    if effort := os.environ.get("OPENAI_REASONING_EFFORT", "none"):
+    if effort := env("OPENAI_REASONING_EFFORT", "none"):
         options["reasoning_effort"] = effort
-    return ChatModel("cloud", os.environ.get("OPENAI_MODEL") or "gpt-6-luna", AsyncOpenAI(timeout=30, max_retries=1), options)
+    file = env("SPEND_FILE")
+    budget = DailyBudget(float(env("DAILY_CLOUD_BUDGET_USD") or 1), Path(file) if file else None)
+    return PaidModel("cloud", model, AsyncOpenAI(timeout=30, max_retries=1), options, budget=budget, prices=prices)
 
 
 def build_messages(history: list[dict], chunks: list[Chunk], background: str = "") -> list[dict]:
@@ -74,6 +129,7 @@ def build_messages(history: list[dict], chunks: list[Chunk], background: str = "
 
     `background` is used when no note matches, e.g. for a greeting or a question in Chinese (the search is English only).
     """
+    recent = [{**m, "content": m["content"][:HISTORY_CHARS]} for m in history[-HISTORY_MESSAGES:]]
     notes = "\n\n".join(f"[{i}] {c.title}\n{c.text}" for i, c in enumerate(chunks, 1))
     notes = notes or f"(No numbered notes match, so don't cite any. General background: {background})"
-    return [{"role": "system", "content": INSTRUCTIONS + notes}, *history]
+    return [{"role": "system", "content": INSTRUCTIONS + notes}, *recent]

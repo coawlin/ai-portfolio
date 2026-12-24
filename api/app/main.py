@@ -23,7 +23,7 @@ from openai import OpenAIError
 from pydantic import BaseModel, Field, model_validator
 
 from app.limits import RateLimiter, visitor_key
-from app.llm import ChatModel, Usage, build_messages, cloud_model
+from app.llm import BudgetExceeded, ChatModel, Usage, build_messages, cloud_model
 from app.retrieval import Chunk, Retriever, load_chunks
 
 log = logging.getLogger("uvicorn.error")
@@ -133,6 +133,10 @@ async def chat(req: ChatRequest, request: Request):
                         continue
                     ttft = ttft if ttft is not None else time.perf_counter() - t0
                     yield sse("token", {"t": part})
+        except BudgetExceeded:
+            log.warning("Daily cloud budget used up")
+            yield sse("error", {"message": "This site has reached its AI limit for today. Please email coawlin@gmail.com."})
+            return
         except OpenAIError as e:
             log.warning("%s failed: %s", model.model, type(e).__name__)
         if ttft is None or (usage is None and model.provider != "mock"):  # it failed, or stopped partway

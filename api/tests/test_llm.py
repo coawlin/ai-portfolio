@@ -6,7 +6,8 @@ from fastapi.testclient import TestClient
 from openai import AsyncOpenAI
 
 import app.main as main
-from app.llm import ChatModel, build_messages, cloud_model
+from app.limits import DailyBudget
+from app.llm import ChatModel, PaidModel, build_messages, cloud_model
 from app.retrieval import Chunk
 from tests.test_api import events
 
@@ -73,8 +74,45 @@ def test_prompt_numbers_the_notes_like_the_sources():
 def test_cloud_model_needs_a_key(monkeypatch):
     assert cloud_model() is None
     monkeypatch.setenv("OPENAI_API_KEY", "test")
+    assert cloud_model().model == "gpt-6-luna"
     monkeypatch.setenv("OPENAI_MODEL", "some-model")
-    assert cloud_model().model == "some-model"
+    with pytest.raises(ValueError, match="OPENAI_INPUT_PRICE"):  # an unknown price would break the spending cap
+        cloud_model()
+    monkeypatch.setenv("OPENAI_INPUT_PRICE", "1")
+    monkeypatch.setenv("OPENAI_OUTPUT_PRICE", "5")
+    assert cloud_model().prices == (1, 5)
+
+
+def test_history_sent_to_the_model_is_bounded():
+    history = [{"role": "user", "content": "x" * 9000}] * 40
+    sent = build_messages(history, [])[1:]
+    assert len(sent) == 12 and all(len(m["content"]) == 4000 for m in sent)
+
+
+def paid_model(handler, limit):
+    m = fake_model(handler)
+    return PaidModel(m.provider, m.model, m.client, m.options, budget=DailyBudget(limit), prices=(1.0, 10.0))
+
+
+def test_spending_is_recorded_and_capped(monkeypatch):
+    model = paid_model(lambda _: completion("Hi"), limit=1)
+    monkeypatch.setattr(main, "cloud", model)
+    assert ask()[-1][0] == "done"
+    assert model.budget.spent == pytest.approx((100 * 1 + 7 * 10) / 1e6)
+    model.budget.spent = 1
+    name, data = ask()[-1]
+    assert name == "error" and "limit for today" in data["message"]
+
+
+def test_a_failed_call_costs_nothing_but_an_interrupted_one_keeps_its_reservation(monkeypatch):
+    failed = paid_model(lambda _: httpx2.Response(500), limit=1)
+    monkeypatch.setattr(main, "cloud", failed)
+    ask()
+    assert failed.budget.spent == 0
+    interrupted = paid_model(lambda _: completion("half", usage=False), limit=1)
+    monkeypatch.setattr(main, "cloud", interrupted)
+    ask()
+    assert interrupted.budget.spent > 800 * 10 / 1e6
 
 
 def test_unmatched_questions_get_the_summary_without_sources(monkeypatch):
