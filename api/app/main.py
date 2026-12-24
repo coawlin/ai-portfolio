@@ -16,12 +16,13 @@ from collections.abc import AsyncIterator
 from contextlib import aclosing
 from typing import Literal
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from openai import OpenAIError
 from pydantic import BaseModel, Field, model_validator
 
+from app.limits import RateLimiter, visitor_key
 from app.llm import ChatModel, Usage, build_messages, cloud_model
 from app.retrieval import Chunk, Retriever, load_chunks
 
@@ -29,6 +30,10 @@ log = logging.getLogger("uvicorn.error")
 retriever = Retriever(load_chunks())
 summary = next(c.text for c in retriever.chunks if c.title.endswith("› Summary"))
 cloud = cloud_model()
+rate_limiter = RateLimiter((10, 60), (100, 24 * 60 * 60))
+# Behind a proxy every request comes from the proxy's address, so name the header that holds the visitor's, e.g.
+# CF-Connecting-IP. Only set it when the proxy is the only way in; otherwise visitors can fake it.
+CLIENT_IP_HEADER = os.environ.get("CLIENT_IP_HEADER", "")
 
 app = FastAPI(title="coawlin.dev chat API")
 app.add_middleware(
@@ -88,6 +93,10 @@ class StubModel:
             await asyncio.sleep(0.02)
 
 
+def client_ip(request: Request) -> str:
+    return request.headers.get(CLIENT_IP_HEADER, "") or (request.client.host if request.client else "unknown")
+
+
 def find_sources(messages: list[ChatMessage]) -> list[Chunk]:
     """Search with the latest question. A follow-up like "tell me more" matches nothing, so then use the one before it."""
     questions = [m.content for m in messages if m.role == "user"]
@@ -101,6 +110,8 @@ async def health():
 
 @app.post("/api/chat")
 async def chat(req: ChatRequest, request: Request):
+    if not rate_limiter.allow(visitor_key(client_ip(request))):
+        raise HTTPException(429, "You've reached the message limit. Please wait a bit, or email coawlin@gmail.com.")
     chunks = find_sources(req.messages)
     messages = build_messages([m.model_dump() for m in req.messages], chunks, summary)
     model: ChatModel | StubModel = cloud or StubModel(chunks)
