@@ -1,0 +1,9 @@
+.venv
+.env
+.env.example
+.python-version
+.pytest_cache
+**/__pycache__
+tests
+Dockerfile
+.dockerignore

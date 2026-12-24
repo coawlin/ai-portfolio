@@ -8,7 +8,7 @@ A ChatGPT-style portfolio. Visitors ask questions and an LLM answers, grounded i
 ```
 web/                Next.js 15 + TypeScript + Tailwind v4 chat UI
 api/                Python FastAPI backend (runs on the mini PC)
-.github/workflows/  CI: type check, build, and publish the web image to GHCR
+.github/workflows/  CI: test, build, and publish both images to GHCR
 ```
 
 ## Frontend features
@@ -47,5 +47,16 @@ docker run -p 3000:3000 portfolio-web
 ```
 The image uses Next.js standalone output and runs as a non-root user. In k3s the ingress routes `/api` straight to the backend, so the image needs no `API_URL`. To proxy through Next instead, pass `--build-arg API_URL=http://api:8000`.
 
+The API has its own image:
+```bash
+docker build -t portfolio-api api
+docker run -p 8000:8000 -e OPENAI_API_KEY portfolio-api
+```
+
+## Protection against abuse
+- Each visitor can send 10 messages a minute and 100 a day.
+- Cloud answers stop for the day once `DAILY_CLOUD_BUDGET_USD` is spent (default $1). Set a budget on the OpenAI project too, as a second safeguard.
+- Both are counted in the API process, so it runs as a single worker and a single replica.
+
 ## CI
-Every push and pull request that touches `web/` runs a type check and a production build. Pushes to `main` also publish `ghcr.io/coawlin/portfolio-web:latest` and a `:<sha>` tag.
+Every push and pull request that touches `web/` runs a type check and a production build, and one that touches `api/` runs the tests. Pushes to `main` also publish `ghcr.io/coawlin/portfolio-web` and `ghcr.io/coawlin/portfolio-api`, tagged `:latest` and `:<sha>`.
