@@ -2,7 +2,8 @@
 
 Speaks the SSE protocol the web app expects (see web/lib/chat.ts):
     sources → meta → token… → done   (or error)
-Answers come from a stub provider for now; retrieval and real models are added in later commits.
+Sources come from BM25 retrieval over api/knowledge. The answer is still a stub that quotes the best match;
+real models are added in later commits.
 """
 from __future__ import annotations
 
@@ -17,6 +18,10 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
+
+from app.retrieval import Chunk, Retriever, load_chunks
+
+retriever = Retriever(load_chunks())
 
 app = FastAPI(title="coawlin.dev chat API")
 app.add_middleware(
@@ -41,11 +46,11 @@ def sse(event: str, data: object) -> str:
     return f"event: {event}\ndata: {json.dumps(data)}\n\n"
 
 
-async def stub_answer(question: str) -> AsyncIterator[str]:
-    text = (
-        f"The Python backend received your question: \"{question[:200]}\". "
-        "It's running without a model yet, so this is a placeholder answer streamed over SSE."
-    )
+async def stub_answer(chunks: list[Chunk]) -> AsyncIterator[str]:
+    if chunks:
+        text = f"No model is connected yet, so here is the closest section from my notes [1]:\n\n{chunks[0].text}"
+    else:
+        text = "I couldn't find anything about that in my notes. Try asking about Coaw's experience, skills or projects."
     for word in text.split(" "):
         yield word + " "
         await asyncio.sleep(0.02)
@@ -53,20 +58,21 @@ async def stub_answer(question: str) -> AsyncIterator[str]:
 
 @app.get("/api/health")
 async def health():
-    return {"ok": True, "chunks": 0, "embeddings": False, "local_available": False}
+    return {"ok": True, "chunks": len(retriever.chunks), "embeddings": False, "local_available": False}
 
 
 @app.post("/api/chat")
 async def chat(req: ChatRequest, request: Request):
     question = next(m.content for m in reversed(req.messages) if m.role == "user")
+    chunks = retriever.search(question)
 
     async def stream() -> AsyncIterator[str]:
         t0 = time.perf_counter()
         ttft = None
         n = 0
-        yield sse("sources", [])
+        yield sse("sources", [{"n": i, "title": c.title, "source": c.source} for i, c in enumerate(chunks, 1)])
         yield sse("meta", {"provider": "mock", "model": "python-stub"})
-        async for token in stub_answer(question):
+        async for token in stub_answer(chunks):
             if await request.is_disconnected():  # visitor pressed Stop
                 return
             ttft = ttft if ttft is not None else time.perf_counter() - t0
