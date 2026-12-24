@@ -2,12 +2,21 @@
 
 A ChatGPT-style portfolio. Visitors ask questions and an LLM answers, grounded in my resume and project notes through RAG. It's self-hosted on a mini PC running k3s.
 
-> 🚧 Work in progress. The frontend is being built first, and the AI backend follows.
+> 🚧 Work in progress. The frontend is done, and the AI backend is next.
 
 ## Repo layout
 ```
-web/   Next.js 15 + TypeScript + Tailwind v4 chat UI
+web/                Next.js 15 + TypeScript + Tailwind v4 chat UI
+.github/workflows/  CI: type check, build, and publish the web image to GHCR
 ```
+
+## Frontend features
+- Streaming answers over server-sent events, with a Stop button that keeps partial output
+- Markdown rendering with `[n]` citation chips and a list of retrieved sources
+- Status line per answer: provider (local / cloud), model, time to first token, latency, tokens
+- Model picker: Auto (local first, cloud fallback), Local, Cloud
+- Live health panel that polls `/api/health`
+- Mobile menu
 
 ## Run the frontend
 ```bash
@@ -16,4 +25,14 @@ npm install
 npm run dev        # http://localhost:3000
 ```
 
-With no backend configured, `/api/chat` is served by a mock (`web/app/api/chat/route.ts`) that streams canned answers using the same SSE protocol as the real API. To use the real backend instead, set `API_URL=http://localhost:8000` before `npm run dev`.
+With no backend configured, `/api/chat` and `/api/health` are served by mocks in `web/app/api/` that speak the same protocol as the real API. To use the real backend instead, set `API_URL=http://localhost:8000` before `npm run dev`.
+
+## Docker
+```bash
+docker build -t portfolio-web web
+docker run -p 3000:3000 portfolio-web
+```
+The image uses Next.js standalone output and runs as a non-root user. In k3s the ingress routes `/api` straight to the backend, so the image needs no `API_URL`. To proxy through Next instead, pass `--build-arg API_URL=http://api:8000`.
+
+## CI
+Every push and pull request that touches `web/` runs a type check and a production build. Pushes to `main` also publish `ghcr.io/coawlin/portfolio-web:latest` and a `:<sha>` tag.
