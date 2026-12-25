@@ -17,7 +17,7 @@ How the local model and the search were chosen, measured on this site's own note
 
 None of the models made up an answer to the false-premise questions, or agreed to anything on Coaw's behalf.
 
-**Recommendation:** `gemma4:e2b-it-qat`. It was the fastest and made the fewest mistakes of the three, although the larger Gemma was expected to win. OpenAI was more accurate still, so it stays as the fallback.
+**Decision:** `gemma4:e2b-it-qat`. It was the fastest and made the fewest mistakes of the three, although the larger Gemma was expected to win. OpenAI was more accurate still, so it stays as the fallback.
 
 **Known weakness:** it answered the Chinese question in English in two of three rounds.
 
@@ -33,7 +33,7 @@ None of the models made up an answer to the false-premise questions, or agreed t
 |---|---|---|---|
 | BM25 | 13 of 20 | 11 of 20 | 5 of 5 |
 | Embeddings | 18 of 20 | 15 of 20 | 4 of 5 |
-| **Hybrid (both)** | **20 of 20** | **18 of 20** | 4 of 5 |
+| **Hybrid (both)** | **20 of 20** | **17 of 20** | 4 of 5 |
 
 **Decision:** hybrid. BM25 misses questions that use other words or another language, and embeddings alone miss some that BM25 gets right.
 
@@ -52,6 +52,7 @@ EMBED_MODEL=bge-m3 uv run python -m evals.run test
 - One reviewer, the AI assistant used to build this site, wrote the questions and judged the model answers. No second person has checked them.
 - OpenAI answered one round, not three.
 - The wording about one job in the notes and prompt changed after the first round, in the same way for all three local models.
+- The search numbers were measured again after the notes about this site changed. One fact had moved to another section, so its expected answer was updated, and hybrid went from 18 to 17 ranked first.
 - The model comparison ran before hybrid search was added, so it used BM25 results.
 - The model comparison was run with a one-off script that isn't in this repo.
 - Speeds are for this machine only, with the model already loaded. The first answer after a break took 3 to 6 seconds to start.

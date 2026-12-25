@@ -56,7 +56,7 @@ TEST = [
     ("What did he do before becoming a software developer?", [BACKGROUND]),
     ("Has he led a project from start to finish?", [CLOUD, FRONTEND]),
     ("What's his email address?", [CONTACT]),
-    ("Does the site run on his own hardware?", [NEXT]),
+    ("Does the site run on his own hardware?", [HOW]),
     ("Has he built anything that lets AI change data safely?", [APPLE, AI_SKILLS]),
     ("他现在在哪家公司上班？", [JPMC, SUMMARY]),
     ("他有云计算经验吗？", [INFRA, CLOUD, SUMMARY]),
