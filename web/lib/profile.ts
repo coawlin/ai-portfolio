@@ -4,6 +4,7 @@ export const PROFILE = {
   location: "Singapore",
   email: "coawlin@gmail.com",
   links: [
+    { label: "Resume", href: "/resume" },
     { label: "GitHub", href: "https://github.com/coawlin" },
     { label: "LinkedIn", href: "https://www.linkedin.com/in/coawlin/" },
     { label: "Email", href: "mailto:coawlin@gmail.com" },

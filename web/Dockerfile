@@ -1,5 +1,5 @@
 # Production image using Next.js standalone output (~150 MB instead of the full node_modules).
-#   docker build -t portfolio-web web
+#   docker build --build-context knowledge=api/knowledge -t portfolio-web web
 #   docker run -p 3000:3000 portfolio-web
 
 FROM node:22-alpine AS deps
@@ -15,6 +15,8 @@ ARG API_URL=""
 ENV API_URL=$API_URL NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# The resume page is built from the chatbot's notes, which sit outside this folder
+COPY --from=knowledge . /api/knowledge
 RUN npm run build
 
 FROM node:22-alpine AS run

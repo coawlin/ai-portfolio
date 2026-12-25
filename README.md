@@ -20,6 +20,7 @@ deploy/k8s/         Kubernetes manifests for k3s
 - Model picker: Auto (local first, cloud fallback), Local, Cloud
 - Live health panel that polls `/api/health`
 - Mobile menu
+- `/resume`: a static page built from the same notes the chatbot answers from, for people and tools that won't chat
 
 ## Search quality
 Hybrid search combines BM25 keyword search with `bge-m3` embeddings from Ollama, so it also finds sections that say the same thing in other words or in Chinese. If Ollama can't be reached, it carries on with BM25 alone.
@@ -57,7 +58,7 @@ Then run the frontend against it with `API_URL=http://localhost:8000 npm run dev
 
 ## Docker
 ```bash
-docker build -t portfolio-web web
+docker build --build-context knowledge=api/knowledge -t portfolio-web web
 docker run -p 3000:3000 portfolio-web
 ```
 The image uses Next.js standalone output and runs as a non-root user. In k3s the ingress routes `/api` straight to the backend, so the image needs no `API_URL`. To proxy through Next instead, pass `--build-arg API_URL=http://api:8000`.

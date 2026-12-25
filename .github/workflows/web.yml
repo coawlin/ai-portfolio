@@ -3,9 +3,9 @@ name: web
 on:
   push:
     branches: [main]
-    paths: ["web/**", ".github/workflows/web.yml"]
+    paths: ["web/**", "api/knowledge/**", ".github/workflows/web.yml"]
   pull_request:
-    paths: ["web/**", ".github/workflows/web.yml"]
+    paths: ["web/**", "api/knowledge/**", ".github/workflows/web.yml"]
 
 permissions:
   contents: read
@@ -43,6 +43,7 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: web
+          build-contexts: knowledge=api/knowledge
           platforms: linux/amd64 # the SER9 is x86_64
           push: true
           tags: |

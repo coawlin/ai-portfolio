@@ -31,5 +31,7 @@ html, body { background: var(--color-bg); color: var(--color-ink); height: 100%;
 .caret::after { content: "▍"; animation: blink 1s steps(1) infinite; color: var(--color-accent); margin-left: 2px; }
 @keyframes blink { 50% { opacity: 0; } }
 
+@media print { html, body { background: #fff; color: #000; } }
+
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: 4px; }
