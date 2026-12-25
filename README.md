@@ -2,7 +2,9 @@
 
 A ChatGPT-style portfolio. Visitors ask questions and an LLM answers, grounded in my resume and project notes through RAG. It's self-hosted on a mini PC running k3s.
 
-> 🚧 Work in progress. The frontend and the AI backend work; hosting is next.
+**Try the beta:** https://beta.coawlin.dev
+
+> 🚧 Work in progress. The beta runs on my mini PC; coawlin.dev still shows my old site.
 
 ## Repo layout
 ```
@@ -85,6 +87,9 @@ sudo kubectl apply -k deploy/k8s
 Check it before any DNS change: `curl -H 'Host: coawlin.dev' http://localhost/api/health`.
 
 Search by meaning needs `ollama pull bge-m3` on the node. To answer with a local model first, set `LOCAL_MODEL` in `deploy/k8s/api.yaml`. Ollama runs on the node and by default listens only on `127.0.0.1`, which pods can't reach, so `OLLAMA_HOST` has to be changed to an address they can.
+
+## How it's hosted
+The site runs on k3s on a mini PC at home. Visitors reach it through a Cloudflare Tunnel, which connects out from the cluster, so no router ports are open. The tunnel has its own repo, [portfolio-tunnel](https://github.com/coawlin/portfolio-tunnel), and this one works without it.
 
 ## CI
 Every push and pull request that touches `web/` runs a type check and a production build, and one that touches `api/` runs the tests. Pushes to `main` also publish `ghcr.io/coawlin/portfolio-web` and `ghcr.io/coawlin/portfolio-api`, tagged `:latest` and `:<sha>`.
