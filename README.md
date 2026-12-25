@@ -19,7 +19,7 @@ deploy/k8s/         Kubernetes manifests for k3s
 - Streaming answers over server-sent events, with a Stop button that keeps partial output
 - Markdown rendering with `[n]` citation chips and a list of retrieved sources
 - Status line per answer: provider (local / cloud), model, time to first token, latency, tokens
-- Model picker: Auto (local first, cloud fallback), Local, Cloud
+- Model picker: Auto (local first if one is set up, cloud fallback), Local, Cloud
 - Live health panel that polls `/api/health`
 - Mobile menu
 - `/resume`: a static page built from the same notes the chatbot answers from, for people and tools that won't chat
@@ -31,7 +31,7 @@ Results on 25 questions that weren't used for tuning (20 about the notes, 5 off-
 
 | | Right section found | Ranked first | Off-topic kept out |
 |---|---|---|---|
-| BM25 | 13/20 | 11/20 | 5/5 |
+| BM25 | 13/20 | 10/20 | 5/5 |
 | Embeddings | 18/20 | 15/20 | 4/5 |
 | Hybrid | 20/20 | 17/20 | 4/5 |
 
@@ -86,7 +86,7 @@ sudo kubectl apply -k deploy/k8s
 ```
 Check it before any DNS change: `curl -H 'Host: coawlin.dev' http://localhost/api/health`.
 
-The local model and the search by meaning need `ollama pull gemma4:e2b-it-qat` and `ollama pull bge-m3` on the node. The model is chosen by `LOCAL_MODEL` in `deploy/k8s/api.yaml`; leave it empty to use only OpenAI. Ollama runs on the node and by default listens only on `127.0.0.1`, which pods can't reach, so `OLLAMA_HOST` has to be changed to an address they can.
+Search by meaning needs `ollama pull bge-m3` on the node. OpenAI writes all the answers, because the local models I tested [made more mistakes](docs/evals.md#local-model). To answer with a local model first anyway, pull it and set `LOCAL_MODEL` in `deploy/k8s/api.yaml`. Ollama runs on the node and by default listens only on `127.0.0.1`, which pods can't reach, so `OLLAMA_HOST` has to be changed to an address they can.
 
 ## How it's hosted
 The site runs on k3s on a mini PC at home. Visitors reach it through a Cloudflare Tunnel, which connects out from the cluster, so no router ports are open. The tunnel has its own repo, [portfolio-tunnel](https://github.com/coawlin/portfolio-tunnel), and this one works without it.

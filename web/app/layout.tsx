@@ -5,7 +5,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Coaw Lin · AI Engineer Portfolio",
   description:
-    "Chat with an AI about Coaw Lin's experience. Self-hosted RAG on k3s with local LLM inference and cloud fallback.",
+    "Chat with an AI about Coaw Lin's experience. Self-hosted RAG on k3s with hybrid search and cited answers.",
   metadataBase: new URL("https://coawlin.dev"),
   openGraph: {
     title: "Coaw Lin · Ask my AI anything",

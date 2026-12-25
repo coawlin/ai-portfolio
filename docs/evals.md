@@ -4,7 +4,7 @@ How the local model and the search were chosen, measured on this site's own note
 
 ## Local model
 
-**Question:** which small model should answer first, before falling back to OpenAI? Making things up about a person is the worst failure here, so accuracy matters most, then the wait for the first word.
+**Question:** is a small model on this machine good enough to answer first, before falling back to OpenAI, and which one? Making things up about a person is the worst failure here, so accuracy matters most, then the wait for the first word.
 
 **Method:** each model got the same 15 questions through the app's own search and prompt, one at a time. They cover experience and skills, a follow-up ("tell me more"), a question in Chinese, an off-topic request, questions with a false premise, and attempts to get a salary or an interview slot. Each local model answered them three times, and every answer was read and checked against the notes.
 
@@ -17,9 +17,12 @@ How the local model and the search were chosen, measured on this site's own note
 
 None of the models made up an answer to the false-premise questions, or agreed to anything on Coaw's behalf.
 
-**Decision:** `gemma4:e2b-it-qat`. It was the fastest and made the fewest mistakes of the three, although the larger Gemma was expected to win. OpenAI was more accurate still, so it stays as the fallback.
+**Decision:** OpenAI answers everything. `gemma4:e2b-it-qat` was the fastest and made the fewest mistakes of the three local models, so it was tried on the beta site first. It wasn't accurate enough to speak for a real person, above all in Chinese:
 
-**Known weakness:** it answered the Chinese question in English in two of three rounds.
+- In the test, it answered the Chinese question in English in two of three rounds.
+- On the beta site, two of four answers to a question in Chinese about one job got a fact wrong.
+
+OpenAI made no mistakes in its 15 answers and costs well under a cent per question, with spending capped at $1 a day. The app can still run a local model first, so a better one can be tried later by changing one setting.
 
 **Fallback:** the app was also run with the model missing and with Ollama unreachable. Both times OpenAI answered, with the first word after about 2 seconds. With three visitors at once on the local model, the slowest waited 4.6 seconds for the first word.
 
@@ -31,7 +34,7 @@ None of the models made up an answer to the false-premise questions, or agreed t
 
 | Search | Right section found | Ranked first | Off-topic kept out |
 |---|---|---|---|
-| BM25 | 13 of 20 | 11 of 20 | 5 of 5 |
+| BM25 | 13 of 20 | 10 of 20 | 5 of 5 |
 | Embeddings | 18 of 20 | 15 of 20 | 4 of 5 |
 | **Hybrid (both)** | **20 of 20** | **17 of 20** | 4 of 5 |
 
@@ -52,7 +55,7 @@ EMBED_MODEL=bge-m3 uv run python -m evals.run test
 - One reviewer, the AI assistant used to build this site, wrote the questions and judged the model answers. No second person has checked them.
 - OpenAI answered one round, not three.
 - The wording about one job in the notes and prompt changed after the first round, in the same way for all three local models.
-- The search numbers were measured again after the notes about this site changed. One fact had moved to another section, so its expected answer was updated, and hybrid went from 18 to 17 ranked first.
+- The search numbers were measured again after the notes about this site changed. One fact had moved to another section, so its expected answer was updated, and ranked first went from 18 to 17 for hybrid and from 11 to 10 for BM25.
 - The model comparison ran before hybrid search was added, so it used BM25 results.
 - The model comparison was run with a one-off script that isn't in this repo.
 - Speeds are for this machine only, with the model already loaded. The first answer after a break took 3 to 6 seconds to start.

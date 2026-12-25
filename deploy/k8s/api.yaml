@@ -53,7 +53,7 @@ spec:
             # Ollama runs on the node itself, outside the cluster. An empty LOCAL_MODEL means OpenAI only, and without
             # a reachable EMBED_MODEL the search uses keywords only.
             - name: LOCAL_MODEL
-              value: gemma4:e2b-it-qat # answers first, with OpenAI as backup; docs/evals.md says why this one
+              value: "" # OpenAI answers everything; docs/evals.md says why
             - name: EMBED_MODEL
               value: bge-m3
             - name: NODE_IP
