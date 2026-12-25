@@ -2,7 +2,7 @@
 
 Speaks the SSE protocol the web app expects (see web/lib/chat.ts):
     sources → meta → token… → done   (or error)
-Sources come from BM25 retrieval over api/knowledge, and a model answers from them: a local one through Ollama
+Sources come from hybrid search (BM25 plus embeddings) over api/knowledge, and a model answers from them: a local one through Ollama
 first, then OpenAI if that fails. With neither configured, a stub quotes the best match, so the app still runs.
 """
 from __future__ import annotations
@@ -21,12 +21,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, model_validator
 
+from app.hybrid import fuse, hybrid_search
 from app.limits import RateLimiter, visitor_key
 from app.llm import MODEL_ERRORS, BudgetExceeded, ChatModel, Usage, build_messages, cloud_model, local_model
 from app.retrieval import Chunk, Retriever, load_chunks
 
 log = logging.getLogger("uvicorn.error")
 retriever = Retriever(load_chunks())
+search = hybrid_search(retriever)
 summary = next(c.text for c in retriever.chunks if c.title.endswith("› Summary"))
 local = local_model()
 cloud = cloud_model()
@@ -99,22 +101,26 @@ def client_ip(request: Request) -> str:
     return request.headers.get(CLIENT_IP_HEADER, "") or (request.client.host if request.client else "unknown")
 
 
-def find_sources(messages: list[ChatMessage]) -> list[Chunk]:
-    """Search with the latest question. A follow-up like "tell me more" matches nothing, so then use the one before it."""
+async def find_sources(messages: list[ChatMessage]) -> list[Chunk]:
+    """Search with the latest question. A follow-up like "tell me more" shares no words with the notes and is only
+    vaguely similar to them, so then the question before it counts as well."""
     questions = [m.content for m in messages if m.role == "user"]
-    return retriever.search(questions[-1]) or retriever.search(" ".join(questions[-2:]))
+    found = await search.search(questions[-1])
+    if len(questions) > 1 and not retriever.search(questions[-1]):
+        found = fuse(found, await search.search(" ".join(questions[-2:])))
+    return found
 
 
 @app.get("/api/health")
 async def health():
-    return {"ok": True, "chunks": len(retriever.chunks), "embeddings": False, "local_available": bool(local and await local.available())}
+    return {"ok": True, "chunks": len(retriever.chunks), "embeddings": await search.ready(), "local_available": bool(local and await local.available())}
 
 
 @app.post("/api/chat")
 async def chat(req: ChatRequest, request: Request):
     if not rate_limiter.allow(visitor_key(client_ip(request))):
         raise HTTPException(429, "You've reached the message limit. Please wait a bit, or email coawlin@gmail.com.")
-    chunks = find_sources(req.messages)
+    chunks = await find_sources(req.messages)
     messages = build_messages([m.model_dump() for m in req.messages], chunks, summary)
     models: list[ChatModel | StubModel] = [m for m in (local, cloud) if m and req.mode in ("auto", m.provider)]
     if not local and not cloud:
