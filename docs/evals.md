@@ -55,7 +55,7 @@ EMBED_MODEL=bge-m3 uv run python -m evals.run test
 - One reviewer, the AI assistant used to build this site, wrote the questions and judged the model answers. No second person has checked them.
 - OpenAI answered one round, not three.
 - The wording about one job in the notes and prompt changed after the first round, in the same way for all three local models.
-- The search numbers were measured again after the notes about this site changed. One fact had moved to another section, so its expected answer was updated, and ranked first went from 18 to 17 for hybrid and from 11 to 10 for BM25.
+- The search numbers were measured again after the notes about this site changed. One fact had moved to another section, so its expected answer was updated, and one question was reworded when that fact was taken out. Ranked first went from 18 to 17 for hybrid and from 11 to 10 for BM25.
 - The model comparison ran before hybrid search was added, so it used BM25 results.
 - The model comparison was run with a one-off script that isn't in this repo.
 - Speeds are for this machine only, with the model already loaded. The first answer after a break took 3 to 6 seconds to start.

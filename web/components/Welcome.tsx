@@ -6,7 +6,6 @@ export function Welcome({ onPick }: { onPick: (prompt: string) => void }) {
       <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Hi, I&apos;m Coaw&apos;s AI.</h1>
       <p className="mt-3 max-w-xl text-mute">
         Ask me anything about his work as an engineer building AI products, from agentic LLM systems to real-time UIs.
-        This site runs on a mini PC in his home lab.
       </p>
       <div className="mt-8 grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
         {SUGGESTIONS.map((s) => (
