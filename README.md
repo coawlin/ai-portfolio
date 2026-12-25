@@ -12,6 +12,7 @@ web/                Next.js 15 + TypeScript + Tailwind v4 chat UI
 api/                Python FastAPI backend (runs on the mini PC)
 docs/               Evaluation results for the search and the local models
 deploy/k8s/         Kubernetes manifests for k3s
+deploy/phoenix/     Phoenix, which stores and shows the traces
 .github/workflows/  CI: test, build, and publish both images to GHCR
 ```
 
@@ -84,6 +85,13 @@ docker run --rm -p 127.0.0.1:6006:6006 -e PHOENIX_ENABLE_AUTH=false arizephoenix
 Then start the backend with `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:6006` and open http://localhost:6006.
 
 Visitors may type personal details, so traces never contain questions, answers or IP addresses. Answers don't wait for tracing, and keep working when the trace server is down.
+
+In k3s, Phoenix is set up separately from the app:
+```bash
+sudo kubectl apply -k deploy/phoenix
+sudo kubectl -n tracing port-forward svc/phoenix 6006:6006   # then open http://localhost:6006 on the node
+```
+It has no login, so nothing else can reach it: there's no ingress, and a network policy only lets the chat API in. Traces are deleted once they're 30 days old, by a cleanup that runs every Sunday.
 
 ## Deploy to k3s
 The manifests expect both images on GHCR. Create the API key secret once (it's never stored in this repo), then apply:

@@ -56,6 +56,8 @@ spec:
               value: "" # OpenAI answers everything; docs/evals.md says why
             - name: EMBED_MODEL
               value: bge-m3
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT # traces, see deploy/phoenix; chats work without it
+              value: http://phoenix.tracing.svc.cluster.local:6006
             - name: NODE_IP
               valueFrom:
                 fieldRef:

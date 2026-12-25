@@ -1,0 +1,133 @@
+# Phoenix stores and shows the traces of each chat. It has no ingress and no login: the only ways in are the chat API,
+# which sends traces, and `kubectl port-forward` on the node. See "Tracing" in README.md.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: tracing
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: phoenix
+  namespace: tracing
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: phoenix
+  namespace: tracing
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # the database is a single SQLite file
+  selector:
+    matchLabels:
+      app: phoenix
+  template:
+    metadata:
+      labels:
+        app: phoenix
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false # a service called phoenix would otherwise set PHOENIX_PORT to an address
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: phoenix
+          image: arizephoenix/phoenix:version-23.3.0-nonroot
+          ports:
+            - name: http
+              containerPort: 6006
+          env:
+            - name: PHOENIX_WORKING_DIR
+              value: /data
+            - name: PHOENIX_DEFAULT_RETENTION_POLICY_DAYS
+              value: "30"
+            - name: PHOENIX_ENABLE_AUTH
+              value: "false" # safe only because of the network policy below
+            - name: PHOENIX_DISABLE_AGENT_ASSISTANT # its built-in AI helper, which can run shell commands
+              value: "true"
+            - name: PHOENIX_AGENTS_DISABLE_BASH
+              value: "true"
+            - name: PHOENIX_TELEMETRY_ENABLED
+              value: "false"
+            - name: PHOENIX_ALLOW_EXTERNAL_RESOURCES
+              value: "false"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 512Mi
+            limits:
+              memory: 1536Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: phoenix
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: phoenix
+  namespace: tracing
+spec:
+  selector:
+    app: phoenix
+  ports:
+    - name: http
+      port: 6006
+      targetPort: http
+---
+# Only the chat API may connect. That keeps out Traefik and the Cloudflare Tunnel, even if someone adds a route by mistake.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: phoenix
+  namespace: tracing
+spec:
+  podSelector:
+    matchLabels:
+      app: phoenix
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: portfolio
+          podSelector:
+            matchLabels:
+              app: portfolio-api
+      ports:
+        - port: http
+  egress: [] # it has no reason to call anything
