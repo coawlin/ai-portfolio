@@ -20,6 +20,19 @@ deploy/k8s/         Kubernetes manifests for k3s
 - Live health panel that polls `/api/health`
 - Mobile menu
 
+## Search quality
+Hybrid search combines BM25 keyword search with `bge-m3` embeddings from Ollama, so it also finds sections that say the same thing in other words or in Chinese. If Ollama can't be reached, it carries on with BM25 alone.
+
+Results on 25 questions that weren't used for tuning (20 about the notes, 5 off-topic):
+
+| | Right section found | Ranked first | Off-topic kept out |
+|---|---|---|---|
+| BM25 | 13/20 | 11/20 | 5/5 |
+| Embeddings | 18/20 | 15/20 | 4/5 |
+| Hybrid | 20/20 | 18/20 | 4/5 |
+
+To repeat it: `cd api && EMBED_MODEL=bge-m3 uv run python -m evals.run test`
+
 ## Run the frontend
 ```bash
 cd web
