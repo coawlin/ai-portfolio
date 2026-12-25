@@ -93,6 +93,9 @@ sudo kubectl -n tracing port-forward svc/phoenix 6006:6006   # then open http://
 ```
 It has no login, so nothing else can reach it: there's no ingress, and a network policy only lets the chat API in. Traces are deleted once they're 30 days old, by a cleanup that runs every Sunday.
 
+## Load test
+With a fake model in place of OpenAI, the API handles about 100 synthetic visitors chatting nonstop before it slows them down. [docs/load-test.md](docs/load-test.md) explains the results and what they don't show.
+
 ## Deploy to k3s
 The manifests expect both images on GHCR. Create the API key secret once (it's never stored in this repo), then apply:
 ```bash
