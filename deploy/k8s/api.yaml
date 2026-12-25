@@ -50,9 +50,12 @@ spec:
               value: /data/spend.json
             - name: CLIENT_IP_HEADER
               value: CF-Connecting-IP # set by Cloudflare Tunnel, the only public way in
-            # Ollama runs on the node itself, outside the cluster. An empty LOCAL_MODEL means OpenAI only.
+            # Ollama runs on the node itself, outside the cluster. An empty LOCAL_MODEL means OpenAI only, and without
+            # a reachable EMBED_MODEL the search uses keywords only.
             - name: LOCAL_MODEL
               value: ""
+            - name: EMBED_MODEL
+              value: bge-m3
             - name: NODE_IP
               valueFrom:
                 fieldRef:

@@ -82,7 +82,7 @@ sudo kubectl apply -k deploy/k8s
 ```
 Check it before any DNS change: `curl -H 'Host: coawlin.dev' http://localhost/api/health`.
 
-To answer with a local model first, set `LOCAL_MODEL` in `deploy/k8s/api.yaml`. Ollama runs on the node and by default listens only on `127.0.0.1`, which pods can't reach, so `OLLAMA_HOST` has to be changed to an address they can.
+Search by meaning needs `ollama pull bge-m3` on the node. To answer with a local model first, set `LOCAL_MODEL` in `deploy/k8s/api.yaml`. Ollama runs on the node and by default listens only on `127.0.0.1`, which pods can't reach, so `OLLAMA_HOST` has to be changed to an address they can.
 
 ## CI
 Every push and pull request that touches `web/` runs a type check and a production build, and one that touches `api/` runs the tests. Pushes to `main` also publish `ghcr.io/coawlin/portfolio-web` and `ghcr.io/coawlin/portfolio-api`, tagged `:latest` and `:<sha>`.
