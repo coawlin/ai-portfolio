@@ -14,18 +14,25 @@ export const metadata: Metadata = {
   openGraph: { title: "Coaw Lin · Resume", url: "/resume" },
 };
 
-/** "Keysight: training and enablement" → the company once, with each piece of work under it. */
+const DATES = /^Dates at .+?: (.+)\.$/m;
+
+/** "Keysight: training and enablement" → the company once, with its dates and each piece of work under it. */
 function byCompany(sections: Section[]) {
   const companies = new Map<string, Section[]>();
   for (const { heading, text } of sections) {
     const [company, work] = heading.split(": ");
     companies.set(company, [...(companies.get(company) ?? []), { heading: capitalize(work ?? ""), text }]);
   }
-  return [...companies].map(([company, work]) => ({
-    // Headings get skimmed on their own, so they say it too when all the work there was on contract
-    company: work.every((w) => w.text.startsWith("On contract")) ? `${company} (contract)` : company,
-    work,
-  }));
+  return [...companies].map(([company, work]) => {
+    const dates = work.map((w) => w.text.match(DATES)?.[1]).find(Boolean);
+    if (!dates) throw new Error(`No "Dates at ${company}: ..." line in api/knowledge/experience.md`);
+    return {
+      // Headings get skimmed on their own, so they say it too when all the work there was on contract
+      company: work.every((w) => w.text.startsWith("On contract")) ? `${company} (contract)` : company,
+      dates,
+      work: work.map((w) => ({ ...w, text: w.text.replace(DATES, "").trim() })),
+    };
+  });
 }
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -66,9 +73,12 @@ export default function ResumePage() {
       </Part>
 
       <Part title="Experience">
-        {byCompany(readNotes("experience.md")).map(({ company, work }) => (
+        {byCompany(readNotes("experience.md")).map(({ company, dates, work }) => (
           <section key={company} className="mt-5">
-            <h3 className="text-lg font-semibold">{company}</h3>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+              <h3 className="text-lg font-semibold">{company}</h3>
+              <p className="text-sm text-mute print:text-black">{dates}</p>
+            </div>
             {work.map((w) => (
               <div key={w.heading} className="mt-2 break-inside-avoid">
                 <h4 className="font-medium text-mute print:text-black">{w.heading}</h4>
