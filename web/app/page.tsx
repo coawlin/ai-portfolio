@@ -6,6 +6,7 @@ import { Message } from "@/components/Message";
 import { Sidebar } from "@/components/Sidebar";
 import { Welcome } from "@/components/Welcome";
 import { streamChat, toHistory, uid, type ChatMessage, type Mode } from "@/lib/chat";
+import { useHealth } from "@/lib/health";
 import { PROFILE } from "@/lib/profile";
 
 const MODES: { value: Mode; label: string; hint: string }[] = [
@@ -20,6 +21,7 @@ export default function ChatPage() {
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<Mode>("auto");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const health = useHealth();
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -81,7 +83,7 @@ export default function ChatPage() {
 
   return (
     <div className="flex h-dvh overflow-hidden">
-      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} onAsk={send} onNewChat={newChat} />
+      <Sidebar open={sidebarOpen} health={health} onClose={() => setSidebarOpen(false)} onAsk={send} onNewChat={newChat} />
 
       <main className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-2 px-4 py-3">
@@ -92,19 +94,24 @@ export default function ChatPage() {
           >
             ☰
           </button>
-          <select
-            value={mode}
-            onChange={(e) => setMode(e.target.value as Mode)}
-            title={MODES.find((m) => m.value === mode)?.hint}
-            aria-label="Model"
-            className="min-w-0 rounded-lg bg-transparent px-2 py-1 text-base font-medium outline-none hover:bg-elev md:text-lg"
-          >
-            {MODES.map((m) => (
-              <option key={m.value} value={m.value} className="bg-panel text-base">
-                coawlin.ai · {m.label}
-              </option>
-            ))}
-          </select>
+          {/* A menu only helps when there's more than one model to pick from */}
+          {(health?.models?.length ?? 0) > 1 ? (
+            <select
+              value={mode}
+              onChange={(e) => setMode(e.target.value as Mode)}
+              title={MODES.find((m) => m.value === mode)?.hint}
+              aria-label="Model"
+              className="min-w-0 rounded-lg bg-transparent px-2 py-1 text-base font-medium outline-none hover:bg-elev md:text-lg"
+            >
+              {MODES.map((m) => (
+                <option key={m.value} value={m.value} className="bg-panel text-base">
+                  coawlin.ai · {m.label}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <span className="px-2 py-1 text-base font-medium md:text-lg">coawlin.ai</span>
+          )}
           <a
             href={`mailto:${PROFILE.email}`}
             className="ml-auto whitespace-nowrap rounded-full border border-line px-3 py-1 text-sm hover:bg-elev"

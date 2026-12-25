@@ -113,7 +113,8 @@ async def find_sources(messages: list[ChatMessage]) -> list[Chunk]:
 
 @app.get("/api/health")
 async def health():
-    return {"ok": True, "chunks": len(retriever.chunks), "embeddings": await search.ready(), "local_available": bool(local and await local.available())}
+    models = [m.provider for m in (local, cloud) if m]  # set up, whether or not they're reachable right now
+    return {"ok": True, "models": models, "chunks": len(retriever.chunks), "embeddings": await search.ready(), "local_available": bool(local and await local.available())}
 
 
 @app.post("/api/chat")

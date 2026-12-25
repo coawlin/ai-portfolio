@@ -1,23 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import type { Health } from "@/lib/health";
 import { PROFILE, SIDEBAR_TOPICS } from "@/lib/profile";
-
-type Health = { ok: boolean; mock?: boolean; embeddings: boolean; local_available: boolean };
 
 export function Sidebar({
   open,
+  health,
   onClose,
   onAsk,
   onNewChat,
 }: {
   open: boolean;
+  health: Health | null;
   onClose: () => void;
   onAsk: (prompt: string) => void;
   onNewChat: () => void;
 }) {
-  const health = useHealth();
-
   return (
     <>
       {/* Mobile: the sidebar is a drawer over a dimmed backdrop. Desktop: always visible. */}
@@ -76,7 +74,9 @@ export function Sidebar({
             <Status label="Mock API (no backend)" state="warn" />
           ) : (
             <>
-              <Status label="Local LLM (SER9)" state={toState(health?.local_available)} />
+              {health?.models?.includes("local") && (
+                <Status label="Local LLM (SER9)" state={toState(health.local_available)} />
+              )}
               <Status label="Vector search" state={toState(health?.embeddings)} />
               <Status label="API" state={toState(health?.ok)} />
             </>
@@ -85,22 +85,6 @@ export function Sidebar({
       </aside>
     </>
   );
-}
-
-/** Poll /api/health every 30s. `null` means unknown (not loaded yet, or the request failed). */
-function useHealth() {
-  const [health, setHealth] = useState<Health | null>(null);
-  useEffect(() => {
-    const load = () =>
-      fetch("/api/health")
-        .then((r) => (r.ok ? r.json() : null))
-        .then(setHealth)
-        .catch(() => setHealth(null));
-    load();
-    const t = setInterval(load, 30_000);
-    return () => clearInterval(t);
-  }, []);
-  return health;
 }
 
 type State = "ok" | "warn" | "unknown";

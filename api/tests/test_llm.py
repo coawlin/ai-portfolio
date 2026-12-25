@@ -143,6 +143,18 @@ async def hang(request):
     await asyncio.sleep(30)
 
 
+def test_health_lists_the_models_that_are_set_up(monkeypatch):
+    def models():
+        return TestClient(main.app).get("/api/health").json()["models"]
+
+    assert models() == []
+    cloud = fake_model(refuse)
+    monkeypatch.setattr(main, "cloud", cloud)
+    assert models() == ["cloud"]
+    monkeypatch.setattr(main, "local", LocalModel("local", "m", cloud.client))  # set up, though not reachable
+    assert models() == ["local", "cloud"]
+
+
 def test_auto_prefers_the_local_model(both):
     both(local=lambda _: completion("from local"))
     sent = ask()

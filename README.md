@@ -19,7 +19,7 @@ deploy/k8s/         Kubernetes manifests for k3s
 - Streaming answers over server-sent events, with a Stop button that keeps partial output
 - Markdown rendering with `[n]` citation chips and a list of retrieved sources
 - Status line per answer: provider (local / cloud), model, time to first token, latency, tokens
-- Model picker: Auto (local first if one is set up, cloud fallback), Local, Cloud
+- Model picker: Auto (local first, cloud fallback), Local, Cloud. It only shows when more than one model is set up
 - Live health panel that polls `/api/health`
 - Mobile menu
 - `/resume`: a static page built from the same notes the chatbot answers from, for people and tools that won't chat
