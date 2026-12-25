@@ -13,7 +13,6 @@ export const PROFILE = {
 
 export const SUGGESTIONS = [
   { title: "AI experience", prompt: "What has Coaw built with LLMs in production?" },
-  { title: "Why hire him", prompt: "Why would Coaw be a strong Forward Deployed Engineer?" },
   { title: "Impact", prompt: "What measurable impact has he delivered in recent roles?" },
   { title: "How this site works", prompt: "How does this portfolio chatbot work under the hood?" },
 ];

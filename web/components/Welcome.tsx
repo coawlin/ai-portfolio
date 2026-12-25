@@ -7,7 +7,7 @@ export function Welcome({ onPick }: { onPick: (prompt: string) => void }) {
       <p className="mt-3 max-w-xl text-mute">
         Ask me anything about his work as an engineer building AI products, from agentic LLM systems to real-time UIs.
       </p>
-      <div className="mt-8 grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="mt-8 grid w-full grid-cols-1 gap-3 sm:grid-cols-3">
         {SUGGESTIONS.map((s) => (
           <button
             key={s.title}
