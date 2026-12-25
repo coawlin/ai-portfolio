@@ -14,7 +14,8 @@ export const metadata: Metadata = {
   openGraph: { title: "Coaw Lin · Resume", url: "/resume" },
 };
 
-const DATES = /^Dates at .+?: (.+)\.$/m;
+/** "Dates at Apple (via TEKsystems): February 2026 to October 2026." → the company's heading and its dates */
+const DATES = /^Dates at (.+?): (.+)\.$/m;
 
 /** "Keysight: training and enablement" → the company once, with its dates and each piece of work under it. */
 function byCompany(sections: Section[]) {
@@ -24,12 +25,11 @@ function byCompany(sections: Section[]) {
     companies.set(company, [...(companies.get(company) ?? []), { heading: capitalize(work ?? ""), text }]);
   }
   return [...companies].map(([company, work]) => {
-    const dates = work.map((w) => w.text.match(DATES)?.[1]).find(Boolean);
-    if (!dates) throw new Error(`No "Dates at ${company}: ..." line in api/knowledge/experience.md`);
+    const found = work.map((w) => w.text.match(DATES)).find(Boolean);
+    if (!found) throw new Error(`No "Dates at ${company}: ..." line in api/knowledge/experience.md`);
     return {
-      // Headings get skimmed on their own, so they say it too when all the work there was on contract
-      company: work.every((w) => w.text.startsWith("On contract")) ? `${company} (contract)` : company,
-      dates,
+      company: found[1],
+      dates: found[2],
       work: work.map((w) => ({ ...w, text: w.text.replace(DATES, "").trim() })),
     };
   });
