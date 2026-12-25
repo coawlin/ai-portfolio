@@ -7,6 +7,8 @@ dependencies = [
     "fastapi>=0.115",
     "httpx2>=2",
     "openai>=3",
+    "opentelemetry-exporter-otlp-proto-http>=1.30",
+    "opentelemetry-sdk>=1.30",
     "pydantic>=2.7",
     "uvicorn[standard]>=0.30",
 ]

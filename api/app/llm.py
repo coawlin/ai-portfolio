@@ -56,6 +56,10 @@ class ChatModel:
     client: AsyncOpenAI
     options: dict = field(default_factory=dict)
 
+    def cost(self, usage: Usage) -> float:
+        """In USD. Only a PaidModel costs anything."""
+        return 0.0
+
     async def stream(self, messages: list[dict]) -> AsyncIterator[str | Usage]:
         """Yield text as it arrives, then the token usage."""
         response = await self.client.chat.completions.create(

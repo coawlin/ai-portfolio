@@ -76,6 +76,15 @@ docker run -p 8000:8000 -e OPENAI_API_KEY portfolio-api
 - Cloud answers stop for the day once `DAILY_CLOUD_BUDGET_USD` is spent (default $1). Set a budget on the OpenAI project too, as a second safeguard.
 - Both are counted in the API process, so it runs as a single worker and a single replica.
 
+## Tracing
+Every chat is traced from search to model to answer: how long each step took, the wait for the first word, tokens, cost, and why a model failed. Traces go out over OpenTelemetry when `OTEL_EXPORTER_OTLP_ENDPOINT` is set, for example to a local [Phoenix](https://github.com/Arize-ai/phoenix):
+```bash
+docker run --rm -p 127.0.0.1:6006:6006 -e PHOENIX_ENABLE_AUTH=false arizephoenix/phoenix:version-23.3.0
+```
+Then start the backend with `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:6006` and open http://localhost:6006.
+
+Visitors may type personal details, so traces never contain questions, answers or IP addresses. Answers don't wait for tracing, and keep working when the trace server is down.
+
 ## Deploy to k3s
 The manifests expect both images on GHCR. Create the API key secret once (it's never stored in this repo), then apply:
 ```bash
