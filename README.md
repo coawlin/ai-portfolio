@@ -8,6 +8,7 @@ A ChatGPT-style portfolio. Visitors ask questions and an LLM answers, grounded i
 ```
 web/                Next.js 15 + TypeScript + Tailwind v4 chat UI
 api/                Python FastAPI backend (runs on the mini PC)
+docs/               Evaluation results for the search and the local models
 deploy/k8s/         Kubernetes manifests for k3s
 .github/workflows/  CI: test, build, and publish both images to GHCR
 ```
@@ -31,7 +32,7 @@ Results on 25 questions that weren't used for tuning (20 about the notes, 5 off-
 | Embeddings | 18/20 | 15/20 | 4/5 |
 | Hybrid | 20/20 | 18/20 | 4/5 |
 
-To repeat it: `cd api && EMBED_MODEL=bge-m3 uv run python -m evals.run test`
+[docs/evals.md](docs/evals.md) explains how this was measured, and how the local models compared.
 
 ## Run the frontend
 ```bash
