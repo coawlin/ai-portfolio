@@ -47,8 +47,8 @@ export function Composer({
               submit();
             }
           }}
-          placeholder="Ask about Coaw's experience, projects, skills…"
-          className="max-h-[200px] flex-1 resize-none bg-transparent leading-6 outline-none placeholder:text-mute"
+          placeholder="Ask anything about Coaw's work"
+          className="max-h-[200px] flex-1 resize-none bg-transparent py-1 leading-6 outline-none placeholder:truncate placeholder:text-mute"
         />
         {busy ? (
           <button
