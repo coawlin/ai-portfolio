@@ -36,7 +36,7 @@ export function Sidebar({
           <div className="grid h-10 w-10 place-items-center rounded-full bg-accent/15 font-semibold text-accent">CL</div>
           <div className="min-w-0">
             <div className="truncate font-medium">{PROFILE.name}</div>
-            <div className="truncate text-xs text-mute">{PROFILE.title}</div>
+            <div className="truncate text-xs text-mute">{PROFILE.sidebarTitle}</div>
           </div>
         </div>
 

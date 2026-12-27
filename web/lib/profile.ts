@@ -1,6 +1,7 @@
 export const PROFILE = {
   name: "Coaw Lin",
   title: "Lead Software Engineer @ JPMorgan Chase",
+  sidebarTitle: "Lead Software Engineer @ JPMC", // the full name gets cut off there
   location: "Singapore",
   email: "coawlin@gmail.com",
   links: [
