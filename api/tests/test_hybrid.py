@@ -4,7 +4,6 @@ import json
 import httpx2
 import pytest
 from fastapi.testclient import TestClient
-from openai import AsyncOpenAI
 
 import app.hybrid as hybrid
 import app.main as main
@@ -27,10 +26,10 @@ def make_search(handler=None):
     calls = []
 
     def embed(request):
-        texts = json.loads(request.content)["input"]
-        calls.append(texts)
-        data = [{"object": "embedding", "index": i, "embedding": vector(t)} for i, t in enumerate(texts)]
-        return httpx2.Response(200, json={"object": "list", "model": "m", "data": data, "usage": {"prompt_tokens": 1, "total_tokens": 1}})
+        body = json.loads(request.content)
+        assert request.url.path == "/api/embed" and body["keep_alive"] == -1  # or Ollama unloads the model when it's quiet
+        calls.append(body["input"])
+        return httpx2.Response(200, json={"model": "m", "embeddings": [vector(t) for t in body["input"]]})
 
     def respond(request):
         if handler:
@@ -38,8 +37,7 @@ def make_search(handler=None):
             return handler(request)
         return embed(request)
 
-    http = httpx2.AsyncClient(transport=httpx2.MockTransport(respond))
-    client = AsyncOpenAI(api_key="x", base_url="http://embed.test/v1", http_client=http, max_retries=0)
+    client = httpx2.AsyncClient(transport=httpx2.MockTransport(respond), base_url="http://embed.test")
     return HybridSearch(Retriever([PETS, CARS, BOATS]), client, "m"), calls
 
 
@@ -82,6 +80,11 @@ def test_falls_back_to_bm25_and_does_not_retry_straight_away(monkeypatch):
     assert len(calls) == 2
 
 
+def test_a_missing_model_falls_back_to_bm25():
+    search, _ = make_search(lambda request: httpx2.Response(404, json={"error": "model not found"}))
+    assert asyncio.run(search.search("cat")) == [PETS]
+
+
 def test_a_stuck_embedding_server_is_given_up_on(monkeypatch):
     async def hang(request):
         await asyncio.sleep(30)
@@ -99,7 +102,7 @@ def test_embeddings_are_off_by_default(monkeypatch):
     assert not asyncio.run(hybrid_search(Retriever([PETS])).ready())
     monkeypatch.setenv("EMBED_MODEL", "bge-m3")
     monkeypatch.setenv("OLLAMA_URL", "http://ser9:11434/")
-    assert str(hybrid_search(Retriever([PETS])).client.base_url) == "http://ser9:11434/v1/"
+    assert str(hybrid_search(Retriever([PETS])).client.base_url).rstrip("/") == "http://ser9:11434"
 
 
 @pytest.fixture

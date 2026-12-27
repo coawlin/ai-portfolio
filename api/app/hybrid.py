@@ -11,9 +11,7 @@ import os
 import time
 
 import httpx2
-from openai import AsyncOpenAI
 
-from app.llm import MODEL_ERRORS
 from app.retrieval import Chunk, Retriever
 
 log = logging.getLogger("uvicorn.error")
@@ -43,7 +41,7 @@ def fuse(*rankings: list[Chunk], k: int = 4) -> list[Chunk]:
 
 
 class HybridSearch:
-    def __init__(self, bm25: Retriever, client: AsyncOpenAI | None = None, model: str = ""):
+    def __init__(self, bm25: Retriever, client: httpx2.AsyncClient | None = None, model: str = ""):
         self.bm25 = bm25
         self.client = client
         self.model = model
@@ -74,9 +72,12 @@ class HybridSearch:
             return None
         try:
             async with asyncio.timeout(TIMEOUT_SECONDS):
-                response = await self.client.embeddings.create(model=self.model, input=texts, encoding_format="float")
-            return [normalize(d.embedding) for d in response.data]
-        except (*MODEL_ERRORS, TimeoutError) as e:
+                # Ollama's own API, because its OpenAI-style one ignores keep_alive. -1 keeps the model in memory. By
+                # default it's unloaded after 5 minutes, and the next visitor waits about a second for it.
+                response = await self.client.post("/api/embed", json={"model": self.model, "input": texts, "keep_alive": -1})
+            response.raise_for_status()
+            return [normalize(v) for v in response.json()["embeddings"]]
+        except (httpx2.HTTPError, TimeoutError) as e:
             log.warning("Embeddings unavailable, using BM25 only: %s", type(e).__name__)
             self._retry_at = time.monotonic() + RETRY_SECONDS
             return None
@@ -88,7 +89,4 @@ def hybrid_search(bm25: Retriever) -> HybridSearch:
     if not model:
         return HybridSearch(bm25)
     url = (os.environ.get("OLLAMA_URL") or "http://localhost:11434").rstrip("/")
-    client = AsyncOpenAI(
-        api_key="ollama", base_url=f"{url}/v1", timeout=httpx2.Timeout(TIMEOUT_SECONDS, connect=2), max_retries=0
-    )
-    return HybridSearch(bm25, client, model)
+    return HybridSearch(bm25, httpx2.AsyncClient(base_url=url, timeout=httpx2.Timeout(TIMEOUT_SECONDS, connect=2)), model)
