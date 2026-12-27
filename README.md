@@ -2,9 +2,7 @@
 
 A ChatGPT-style portfolio. Visitors ask questions and an LLM answers, grounded in my resume and project notes through RAG. It's self-hosted on a mini PC running k3s.
 
-**Try the beta:** https://beta.coawlin.dev
-
-> 🚧 Work in progress. The beta runs on my mini PC; coawlin.dev still shows my old site.
+**Live:** https://coawlin.dev
 
 ## Repo layout
 ```
