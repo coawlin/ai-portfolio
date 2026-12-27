@@ -1,6 +1,6 @@
 # Evaluations
 
-How the local model and the search were chosen, measured on this site's own notes. The tests ran on 25 and 27 December 2026 on the mini PC that hosts the site: AMD Ryzen 7 255, 26 GB of usable memory, Ollama 0.40 running on the CPU only.
+How the local model and the search were chosen, measured on this site's own notes. The tests ran from 25 to 28 December 2026 on the mini PC that hosts the site: AMD Ryzen 7 255, 26 GB of usable memory, Ollama 0.40 running on the CPU only.
 
 ## Local model
 
@@ -25,6 +25,37 @@ None of the models made up an answer to the false-premise questions, or agreed t
 OpenAI made no mistakes in its 15 answers and costs well under a cent per question, with spending capped at $1 a day. The app can still run a local model first, so a better one can be tried later by changing one setting.
 
 **Fallback:** the app was also run with the model missing and with Ollama unreachable. Both times OpenAI answered, with the first word after about 2 seconds. With three visitors at once on the local model, the slowest waited 4.6 seconds for the first word.
+
+### More local models
+
+**Question:** would any other local model that fits on this machine do better?
+
+**Method:** the same idea on 28 December 2026, after the search and the notes had changed, so the earlier numbers can't be compared with these. The best local model from the first test and OpenAI ran again next to four new models, three rounds of 15 questions each. The local models ran in a second Ollama with the lowest priority and a 12 GB memory limit, so the live site kept working normally.
+
+| Model | Download | Median wait for first word | Median full answer | Wrong facts | No proper answer |
+|---|---|---|---|---|---|
+| `gemma4:e2b-it-qat` (best of the first test) | 4.3 GB | 0.6 s | 2.0 s | 3 of 45 | 0 |
+| `granite4.1:3b` | 2.1 GB | 0.9 s | 2.7 s | 3 of 45 | 0 |
+| `ministral-3:3b` | 3.0 GB | 0.9 s | 4.9 s | 20 of 45 | 0 |
+| `lfm2.5:8b` | 5.2 GB | 10.5 s | 11.9 s | 4 of 45 | 6 of 45 |
+| `gemma4:12b-it-qat` | 7.2 GB | 9.7 s | 19 s | 1 of 45 | 0 |
+| **`gpt-6-luna` (OpenAI, used)** | – | 3.7 s | 4.0 s | **0 of 45** | 0 |
+
+- **`gemma4:12b-it-qat`** was nearly as accurate as OpenAI. Its one mistake was a stray word that made no sense. It's too slow without a graphics card.
+- **`granite4.1:3b`** was fast and answered in Chinese every time, but made up a detail about past work once.
+- **`ministral-3:3b`** kept adding details that sound plausible but aren't in the notes.
+- **`lfm2.5:8b`** writes out its thinking first, and Ollama can't turn that off. Six times it reached the app's length limit before finishing an answer. It answered the Chinese question in English. Its times come from one extra round, which counts the wait until the thinking ends.
+
+**Decision:** no change, OpenAI still answers everything. A bigger local model fixes most of the mistakes, so on a machine with a graphics card `gemma4:12b-it-qat` would be the one to try first.
+
+To repeat the test:
+
+```bash
+cd api
+EMBED_MODEL=bge-m3 uv run python -m evals.answers granite4.1:3b --out answers
+```
+
+It prints the speeds and saves the answers. Wrong facts have to be counted by reading them.
 
 ## Search
 
@@ -85,11 +116,12 @@ OPENAI_API_KEY=... uv run python -m evals.embeddings
 
 - The samples are small, so close numbers are a tie, not a ranking.
 - One reviewer, the AI assistant used to build this site, wrote the questions and judged the model answers. No second person has checked them.
-- OpenAI answered one round, not three.
-- The wording about one job in the notes and prompt changed after the first round, in the same way for all three local models.
+- OpenAI answered one round, not three, in the first model comparison.
+- The wording about one job in the notes and prompt changed after the first round of the first model comparison, in the same way for all three local models.
 - The search numbers were measured again after the notes about this site changed. One fact had moved to another section, so its expected answer was updated, and one question was reworded when that fact was taken out. Ranked first went from 18 to 17 for hybrid and from 11 to 10 for BM25.
-- The model comparison ran before hybrid search was added, so it used BM25 results.
-- The model comparison was run with a one-off script that isn't in this repo.
+- The first model comparison ran before hybrid search was added, so it used BM25 results. It was run with a one-off script that isn't in this repo.
+- OpenAI was slower during the second model comparison (3.7 s to the first word) than in the first (1.5 s). That depends on how busy it is, not on this site.
+- In the second comparison `gemma4:12b-it-qat` reached the memory limit during its first run. It was run again one round at a time, with Ollama restarted in between.
 - Speeds are for this machine only, with the model already loaded. The first answer after a break took 3 to 6 seconds to start.
 - The embedding comparison ran twice with the same quality and order. The wait for the first word depends mostly on how busy OpenAI is, so differences of a few tenths of a second there aren't reliable.
 - The cold start was measured by unloading the model on purpose. After a long idle time the file may have to be read from disk again, which can take longer.
