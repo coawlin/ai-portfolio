@@ -1,6 +1,6 @@
 # Evaluations
 
-How the local model and the search were chosen, measured on this site's own notes. Both tests ran on 25 December 2026 on the mini PC that hosts the site: AMD Ryzen 7 255, 26 GB of usable memory, Ollama 0.40 running on the CPU only.
+How the local model and the search were chosen, measured on this site's own notes. The tests ran on 25 and 27 December 2026 on the mini PC that hosts the site: AMD Ryzen 7 255, 26 GB of usable memory, Ollama 0.40 running on the CPU only.
 
 ## Local model
 
@@ -49,6 +49,38 @@ cd api
 EMBED_MODEL=bge-m3 uv run python -m evals.run test
 ```
 
+## Where the embeddings run
+
+**Question:** the search turns each question into an embedding before OpenAI writes the answer. Should `bge-m3` do that on this machine, loaded when needed or kept in memory, or should OpenAI do it too?
+
+**Method:** the same 45 questions. Each model got its own similarity cut-off, picked by the same rule on the first 20, and the quality below is on the 25 held back. Search times come from 75 searches in use and 10 after a quiet spell, when Ollama has unloaded the model or the connection to OpenAI has closed. The wait for the first word comes from 15 questions per setup through the whole app with the real chat model, on 27 December 2026.
+
+| Setup | Search in use | Search after a quiet spell | Wait for first word | Memory here | Cost per 1,000 questions |
+|---|---|---|---|---|---|
+| `bge-m3`, unloaded after 5 minutes (before) | 0.02 s | 1.05 s | 2.3 s after a quiet spell | 1.3 GB while loaded | $0 |
+| **`bge-m3`, kept loaded** | **0.02 s** | **0.02 s** | **1.4 s** | **1.3 GB always** | **$0** |
+| `text-embedding-3-small` (OpenAI) | 0.36 s | 0.36 s | 1.8 s | none | $0.0002 |
+| `text-embedding-3-large` (OpenAI) | 0.26 s | 0.29 s | not measured | none | $0.0012 |
+
+Times are medians. Quality of the hybrid search the site uses:
+
+| Model | Cut-off | Right section found | Ranked first | Off-topic kept out |
+|---|---|---|---|---|
+| **`bge-m3`** | 0.42 | **20 of 20** | 17 of 20 | 4 of 5 |
+| `text-embedding-3-small` | 0.24 | 19 of 20 | 16 of 20 | 4 of 5 |
+| `text-embedding-3-large` | 0.18 | 19 of 20 | 18 of 20 | 4 of 5 |
+
+**Decision:** `bge-m3`, kept loaded. Quality is a tie, because one question more or less means nothing with 20. So speed decides: it's the fastest, and the first visitor after a quiet spell no longer waits an extra second. This machine has the memory to spare. On a server without it, OpenAI's embeddings would be a good choice, because their cost is negligible.
+
+Ollama ignores the setting that keeps a model loaded (`keep_alive`) on its OpenAI-style endpoint, so the app calls Ollama's own `/api/embed` instead. The app also loads the model when it starts, so nobody has to wait for that. If Ollama alone restarts, the next visitor waits about a second once.
+
+To repeat the test, which costs less than a cent:
+
+```bash
+cd api
+OPENAI_API_KEY=... uv run python -m evals.embeddings
+```
+
 ## Limits
 
 - The samples are small, so close numbers are a tie, not a ranking.
@@ -59,3 +91,6 @@ EMBED_MODEL=bge-m3 uv run python -m evals.run test
 - The model comparison ran before hybrid search was added, so it used BM25 results.
 - The model comparison was run with a one-off script that isn't in this repo.
 - Speeds are for this machine only, with the model already loaded. The first answer after a break took 3 to 6 seconds to start.
+- The embedding comparison ran twice with the same quality and order. The wait for the first word depends mostly on how busy OpenAI is, so differences of a few tenths of a second there aren't reliable.
+- The cold start was measured by unloading the model on purpose. After a long idle time the file may have to be read from disk again, which can take longer.
+- Each OpenAI search includes the distance from this machine to OpenAI, so a server elsewhere would get other times.
