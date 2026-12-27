@@ -100,7 +100,7 @@ async def watch(client: httpx2.AsyncClient, site: str, stop: asyncio.Event, seen
 
     slow = 0
     while True:
-        jobs = [timed(client.post(f"{OLLAMA}/api/embed", json={"model": EMBED_MODEL, "input": f"probe {time.time()}", "keep_alive": -1}, timeout=10))]
+        jobs = [timed(client.post(f"{OLLAMA}/api/embed", json={"model": EMBED_MODEL, "input": f"probe {time.time()}"}, timeout=10))]
         if site:
             jobs.append(timed(client.get(f"{site}/api/health", timeout=10)))
         times = await asyncio.gather(*jobs)

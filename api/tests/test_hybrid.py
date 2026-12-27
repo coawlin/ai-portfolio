@@ -27,7 +27,7 @@ def make_search(handler=None):
 
     def embed(request):
         body = json.loads(request.content)
-        assert request.url.path == "/api/embed" and body["keep_alive"] == -1  # or Ollama unloads the model when it's quiet
+        assert request.url.path == "/api/embed" and "keep_alive" not in body  # so Ollama frees the memory when it's quiet
         calls.append(body["input"])
         return httpx2.Response(200, json={"model": "m", "embeddings": [vector(t) for t in body["input"]]})
 

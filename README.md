@@ -25,7 +25,7 @@ deploy/phoenix/     Phoenix, which stores and shows the traces
 - `/resume`: a static page built from the same notes the chatbot answers from, for people and tools that won't chat
 
 ## Search quality
-Hybrid search combines BM25 keyword search with `bge-m3` embeddings from Ollama, so it also finds sections that say the same thing in other words or in Chinese. The model stays loaded, about 1.3 GB, so a visitor never waits for it to start. If Ollama can't be reached, the search carries on with BM25 alone.
+Hybrid search combines BM25 keyword search with `bge-m3` embeddings from Ollama, so it also finds sections that say the same thing in other words or in Chinese. Ollama unloads the model after 5 quiet minutes to free about 1.3 GB, so the next question then takes about a second longer. If Ollama can't be reached, the search carries on with BM25 alone.
 
 Results on 25 questions that weren't used for tuning (20 about the notes, 5 off-topic):
 

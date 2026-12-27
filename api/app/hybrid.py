@@ -72,9 +72,9 @@ class HybridSearch:
             return None
         try:
             async with asyncio.timeout(TIMEOUT_SECONDS):
-                # Ollama's own API, because its OpenAI-style one ignores keep_alive. -1 keeps the model in memory. By
-                # default it's unloaded after 5 minutes, and the next visitor waits about a second for it.
-                response = await self.client.post("/api/embed", json={"model": self.model, "input": texts, "keep_alive": -1})
+                # Ollama unloads the model after 5 quiet minutes, and the next visitor waits about a second for it.
+                # Adding "keep_alive": -1 here would keep it loaded; docs/evals.md says why it isn't used.
+                response = await self.client.post("/api/embed", json={"model": self.model, "input": texts})
             response.raise_for_status()
             return [normalize(v) for v in response.json()["embeddings"]]
         except (httpx2.HTTPError, TimeoutError) as e:

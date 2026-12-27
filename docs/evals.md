@@ -57,8 +57,8 @@ EMBED_MODEL=bge-m3 uv run python -m evals.run test
 
 | Setup | Search in use | Search after a quiet spell | Wait for first word | Memory here | Cost per 1,000 questions |
 |---|---|---|---|---|---|
-| `bge-m3`, unloaded after 5 minutes (before) | 0.02 s | 1.05 s | 2.3 s after a quiet spell | 1.3 GB while loaded | $0 |
-| **`bge-m3`, kept loaded** | **0.02 s** | **0.02 s** | **1.4 s** | **1.3 GB always** | **$0** |
+| **`bge-m3`, unloaded after 5 minutes (used)** | **0.02 s** | **1.05 s** | **2.3 s after a quiet spell** | **1.3 GB while loaded** | **$0** |
+| `bge-m3`, kept loaded | 0.02 s | 0.02 s | 1.4 s | 1.3 GB always | $0 |
 | `text-embedding-3-small` (OpenAI) | 0.36 s | 0.36 s | 1.8 s | none | $0.0002 |
 | `text-embedding-3-large` (OpenAI) | 0.26 s | 0.29 s | not measured | none | $0.0012 |
 
@@ -70,9 +70,9 @@ Times are medians. Quality of the hybrid search the site uses:
 | `text-embedding-3-small` | 0.24 | 19 of 20 | 16 of 20 | 4 of 5 |
 | `text-embedding-3-large` | 0.18 | 19 of 20 | 18 of 20 | 4 of 5 |
 
-**Decision:** `bge-m3`, kept loaded. Quality is a tie, because one question more or less means nothing with 20. So speed decides: it's the fastest, and the first visitor after a quiet spell no longer waits an extra second. This machine has the memory to spare. On a server without it, OpenAI's embeddings would be a good choice, because their cost is negligible.
+**Decision:** `bge-m3`, unloaded when it's quiet. Quality is a tie, because one question more or less means nothing with 20, and `bge-m3` is the fastest in use and free. Keeping it loaded would save the first visitor after a quiet spell about a second. It ran on the beta site for a short while and worked, but this machine has other uses for 1.3 GB of memory, and one second now and then isn't worth it for a site this quiet.
 
-Ollama ignores the setting that keeps a model loaded (`keep_alive`) on its OpenAI-style endpoint, so the app calls Ollama's own `/api/embed` instead. The app also loads the model when it starts, so nobody has to wait for that. If Ollama alone restarts, the next visitor waits about a second once.
+**If the site gets busier:** send `"keep_alive": -1` with each request in `api/app/hybrid.py`. Ollama ignores that setting on its OpenAI-style endpoint, which is why the app calls Ollama's own `/api/embed`. On a server without memory to spare, OpenAI's embeddings would be a good choice, because their cost is negligible.
 
 To repeat the test, which costs less than a cent:
 
