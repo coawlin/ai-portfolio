@@ -52,9 +52,7 @@ export default function ChatPage() {
           mode,
           {
             onSources: (sources) => patch(bot.id, () => ({ sources })),
-            onMeta: (meta) => patch(bot.id, () => ({ meta })),
             onToken: (t) => patch(bot.id, (m) => ({ content: m.content + t })),
-            onDone: (meta) => patch(bot.id, (m) => ({ meta: { ...m.meta, ...meta } })),
             onError: (error) => patch(bot.id, () => ({ error })),
           },
           ac.signal,

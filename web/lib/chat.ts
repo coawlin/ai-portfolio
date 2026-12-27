@@ -2,22 +2,11 @@ export type Mode = "auto" | "local" | "cloud";
 
 export type Source = { n: number; title: string; source: string };
 
-export type Meta = {
-  provider: "local" | "cloud" | "mock";
-  model: string;
-  fallback_reason?: string;
-  ttft_ms?: number;
-  latency_ms?: number;
-  input_tokens?: number;
-  output_tokens?: number;
-};
-
 export type ChatMessage = {
   id: string;
   role: "user" | "assistant";
   content: string;
   sources?: Source[];
-  meta?: Meta;
   error?: string;
   streaming?: boolean;
   /** The visitor pressed Stop: content is partial. */
@@ -43,9 +32,7 @@ export function toHistory(messages: ChatMessage[]): Turn[] {
 
 type Handlers = {
   onSources: (s: Source[]) => void;
-  onMeta: (m: Meta) => void;
   onToken: (t: string) => void;
-  onDone: (m: Meta) => void;
   onError: (msg: string) => void;
 };
 
@@ -58,6 +45,7 @@ type Handlers = {
  *   token   → { t }                    a text delta
  *   done    → { ttft_ms, latency_ms, … }
  *   error   → { message }
+ * The page doesn't use meta and done. They're for scripts such as api/loadtest; the API traces the same numbers.
  *
  * EventSource only supports GET, so we read the fetch body stream by hand.
  */
@@ -100,9 +88,7 @@ export async function streamChat(
       if (!event || !data) continue;
       const payload = JSON.parse(data);
       if (event === "sources") h.onSources(payload);
-      else if (event === "meta") h.onMeta(payload);
       else if (event === "token") h.onToken(payload.t);
-      else if (event === "done") h.onDone(payload);
       else if (event === "error") h.onError(payload.message);
     }
   }

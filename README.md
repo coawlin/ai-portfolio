@@ -19,7 +19,6 @@ deploy/phoenix/     Phoenix, which stores and shows the traces
 ## Frontend features
 - Streaming answers over server-sent events, with a Stop button that keeps partial output
 - Markdown rendering with `[n]` citation chips and a list of retrieved sources
-- Status line per answer: provider (local / cloud), model, time to first token, latency, tokens
 - Model picker: Auto (local first, cloud fallback), Local, Cloud. It only shows when more than one model is set up
 - Live health panel that polls `/api/health`
 - Mobile menu
