@@ -65,9 +65,9 @@ It prints the speeds and saves the answers. Wrong facts have to be counted by re
 
 | Search | Right section found | Ranked first | Off-topic kept out |
 |---|---|---|---|
-| BM25 | 13 of 20 | 10 of 20 | 5 of 5 |
+| BM25 | 13 of 20 | 11 of 20 | 5 of 5 |
 | Embeddings | 18 of 20 | 15 of 20 | 4 of 5 |
-| **Hybrid (both)** | **20 of 20** | **17 of 20** | 4 of 5 |
+| **Hybrid (both)** | **20 of 20** | **16 of 20** | 4 of 5 |
 
 **Decision:** hybrid. BM25 misses questions that use other words or another language, and embeddings alone miss some that BM25 gets right.
 
@@ -118,7 +118,7 @@ OPENAI_API_KEY=... uv run python -m evals.embeddings
 - One reviewer, the AI assistant used to build this site, wrote the questions and judged the model answers. No second person has checked them.
 - OpenAI answered one round, not three, in the first model comparison.
 - The wording about one job in the notes and prompt changed after the first round of the first model comparison, in the same way for all three local models.
-- The search numbers were measured again after the notes about this site changed. One fact had moved to another section, so its expected answer was updated, and one question was reworded when that fact was taken out. Ranked first went from 18 to 17 for hybrid and from 11 to 10 for BM25.
+- The search numbers were measured again after the notes about this site changed. One fact had moved to another section, so its expected answer was updated, and one question was reworded when that fact was taken out. Ranked first went from 18 to 17 for hybrid and from 11 to 10 for BM25. After a later wording change it's 16 for hybrid and 11 for BM25; the embedding comparison was measured before that.
 - The first model comparison ran before hybrid search was added, so it used BM25 results. It was run with a one-off script that isn't in this repo.
 - OpenAI was slower during the second model comparison (3.7 s to the first word) than in the first (1.5 s). That depends on how busy it is, not on this site.
 - In the second comparison `gemma4:12b-it-qat` reached the memory limit during its first run. It was run again one round at a time, with Ollama restarted in between.

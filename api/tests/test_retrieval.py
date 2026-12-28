@@ -28,7 +28,7 @@ def test_no_match_returns_nothing():
 @pytest.mark.parametrize(
     ("question", "expected"),
     [
-        ("What has Coaw built with LLMs in production?", "Work Experience › Apple: LLM assistant"),
+        ("What has Coaw built with LLMs in production?", "Work Experience › Apple: LLM-powered AI agent"),
         ("Why would Coaw be a strong Forward Deployed Engineer?", "About Coaw Lin › Why hire him as a Forward Deployed Engineer"),
         ("What measurable impact has he delivered in recent roles?", "Work Experience › Keysight: cloud and platform engineering"),
         ("How does this portfolio chatbot work under the hood?", "Projects › This portfolio chatbot: how it works"),

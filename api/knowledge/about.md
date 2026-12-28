@@ -1,7 +1,7 @@
 # About Coaw Lin
 
 ## Summary
-Coaw Lin is a full-stack engineer in Singapore who builds applied AI features. He is a Lead Software Engineer at JPMorgan Chase. Before that he built an LLM assistant inside a planning app on contract at Apple, and spent almost six years at Keysight Technologies. He has 7+ years of experience across front-end, back-end and cloud.
+Coaw Lin is a full-stack engineer in Singapore who builds applied AI features. He is a Lead Software Engineer at JPMorgan Chase. Before that he built an AI agent inside a planning app on contract at Apple, and spent almost six years at Keysight Technologies. He has 7+ years of experience across front-end, back-end and cloud.
 
 ## Background: from electrical engineering to AI
 Coaw studied electrical engineering and started out in embedded firmware. At Keysight he moved from front-end development to cloud and Kubernetes. On contract at Apple he built LLM features into a planning app, and he is now focusing his career on applied AI engineering.

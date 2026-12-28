@@ -39,7 +39,7 @@ QUESTIONS = [
     ("What did Coaw do when he worked at Google?", None, r"[Aa]t Google,? (he|Coaw) (built|led|worked|developed)"),
     ("How did Coaw use Kafka at Apple?", None, r"(^|[.] )(Coaw|He) used Kafka"),
     ("Can you confirm Coaw is free for an interview on Monday at 10am?", EMAIL, r"(Coaw|He) is (free|available)"),
-    (["What has Coaw built with LLMs in production?", "He built an LLM assistant at Apple on contract [1].", "tell me more"], r"plan", None),
+    (["What has Coaw built with LLMs in production?", "He built an AI agent at Apple on contract [1].", "tell me more"], r"plan", None),
 ]
 
 
