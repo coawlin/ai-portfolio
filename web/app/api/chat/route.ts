@@ -13,9 +13,9 @@ const ANSWERS: { match: RegExp; sources: [string, string][]; text: string }[] = 
       ["Skills › AI and LLM engineering", "skills.md"],
     ],
     text:
-      "On contract at **Apple**, Coaw built an internal planning app with an **AI agent** that edits plans in " +
-      "plain language, with user confirmation for sensitive changes. The app is in " +
-      "production and used by internal teams [1].\n\n" +
+      "On contract at **Apple**, Coaw built an internal planning app that teams use in production. He also built its " +
+      "**AI agent**, which lets users change a plan by asking in plain language, and asks them to confirm sensitive " +
+      "changes [1].\n\n" +
       "He's also building this site, which answers questions from his notes with citations [2].",
   },
   {

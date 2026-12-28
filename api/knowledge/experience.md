@@ -6,7 +6,7 @@ Coaw is currently a Lead Software Engineer at JPMorgan Chase (JPMC), which he jo
 Dates at JPMorgan Chase: November 2026 to present.
 
 ## Apple: LLM-powered AI agent
-On contract at Apple, Coaw built an internal planning app with an AI agent that edits plans in plain language, with user confirmation for sensitive changes. The app is in production and used by internal teams.
+On contract at Apple, Coaw built an internal planning app that teams use in production. He also built its AI agent, which lets users change a plan by asking in plain language, and asks them to confirm sensitive changes.
 
 Dates at Apple (via TEKsystems): February 2026 to October 2026.
 
