@@ -46,6 +46,7 @@ class HybridSearch:
         self.client = client
         self.model = model
         self._vectors: list[list[float]] | None = None  # one per chunk, filled on first use
+        self._prepare = asyncio.Lock()
         self._retry_at = 0.0
 
     async def search(self, question: str, k: int = 4) -> list[Chunk]:
@@ -64,7 +65,9 @@ class HybridSearch:
 
     async def ready(self) -> bool:
         if self._vectors is None and self.client:
-            self._vectors = await self._embed([f"{c.title}\n{c.text}" for c in self.bm25.chunks])
+            async with self._prepare:  # visitors who arrive together share one result, and a failure can't erase it
+                if self._vectors is None:
+                    self._vectors = await self._embed([f"{c.title}\n{c.text}" for c in self.bm25.chunks])
         return self._vectors is not None and time.monotonic() >= self._retry_at
 
     async def _embed(self, texts: list[str]) -> list[list[float]] | None:

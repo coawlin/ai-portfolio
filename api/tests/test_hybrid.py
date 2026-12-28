@@ -63,6 +63,31 @@ def test_section_vectors_are_computed_once():
     assert [len(c) for c in calls] == [3, 1, 1]
 
 
+def test_first_questions_at_the_same_time_share_the_section_vectors():
+    prepared = 0
+
+    async def slow_then_failing(request):
+        nonlocal prepared
+        texts = json.loads(request.content)["input"]
+        if len(texts) == 3:  # the sections, which only need to be prepared once
+            prepared += 1
+            attempt = prepared
+            await asyncio.sleep(0.01 * attempt)
+            if attempt > 1:
+                return httpx2.Response(500)
+        else:
+            await asyncio.sleep(0.1)
+        return httpx2.Response(200, json={"embeddings": [vector(t) for t in texts]})
+
+    search, _ = make_search(slow_then_failing)
+
+    async def together():
+        return await asyncio.gather(*(search.search("kitten") for _ in range(5)))
+
+    assert asyncio.run(together()) == [[PETS]] * 5
+    assert prepared == 1
+
+
 def refuse(request):
     raise httpx2.ConnectError("refused", request=request)
 
