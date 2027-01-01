@@ -86,9 +86,8 @@ Visitors may type personal details, so traces never contain questions, answers o
 In k3s, Phoenix is set up separately from the app:
 ```bash
 sudo kubectl apply -k deploy/phoenix
-sudo kubectl -n tracing port-forward svc/phoenix 6006:6006   # then open http://localhost:6006 on the node
 ```
-It has no login, so nothing else can reach it: there's no ingress, and a network policy only lets the chat API in. Traces are deleted once they're 30 days old, by a cleanup that runs every Sunday.
+Then add `<node IP> phoenix.lan` to the hosts file of a computer in the home network, and open http://phoenix.lan there. It has no login, so everyone on that network can open it, but the internet can't: the tunnel doesn't forward that name, and the route ignores anything that came through Cloudflare. Traces are deleted once they're 30 days old, by a cleanup that runs every Sunday.
 
 ## Load test
 With a fake model in place of OpenAI, the API handles about 100 synthetic visitors chatting nonstop before it slows them down. [docs/load-test.md](docs/load-test.md) explains the results and what they don't show.

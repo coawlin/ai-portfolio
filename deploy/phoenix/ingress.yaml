@@ -1,0 +1,19 @@
+# Opens Phoenix on the home network at http://phoenix.lan. No DNS server knows that name, so each computer that uses it
+# needs the node's IP address in its hosts file. Another home service would get its own name and a route like this one.
+#
+# Phoenix has no login, so it must stay off the internet. The Cloudflare Tunnel uses the same Traefik, but only forwards
+# the site's own hostnames. As a second lock, this route ignores every request that came through Cloudflare, which adds
+# a Cf-Ray header to all of them. A plain Ingress can't check headers, which is why this is Traefik's own kind.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: phoenix
+  namespace: tracing
+spec:
+  entryPoints: [web]
+  routes:
+    - kind: Rule
+      match: Host(`phoenix.lan`) && !HeaderRegexp(`Cf-Ray`, `.*`)
+      services:
+        - name: phoenix
+          port: http
